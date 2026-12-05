@@ -5,7 +5,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import {
   getDatabase, ref, get, set, push, remove, onValue, onChildAdded, onChildChanged, onChildRemoved,
-  onDisconnect, serverTimestamp, query, limitToLast, goOffline, goOnline,
+  onDisconnect, serverTimestamp, query, limitToLast, goOffline, goOnline, runTransaction,
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 // 선생님이 만들어 준 반 프로젝트의 이름표 (공개해도 되는 값)
@@ -23,6 +23,11 @@ const firebaseConfig = {
 const APP_ID = "milke0050";
 const ROOMS = `apps/${APP_ID}/rooms`;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 헷갈리는 O·0·I·1 은 뺐다
+
+// 방 안의 state 칸 생김새
+//   state/round        : 지금 문제 { id, drawer, drawerName, hash, len, startedAt, winner?, winnerName?, answer?, wonAt? }
+//   state/draw/{문제id}/{조각id} : 그림 조각 { c: 색, w: 굵기, p: "x,y x,y …" }
+//   state/scores/{uid} : 점수
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -85,14 +90,20 @@ export async function isMember(code) {
   }
 }
 
-// handlers: { onMembers(list), onMessage(msg), onMessageChange(msg), onMessageRemove(id), onError(err) }
+// handlers: {
+//   onMembers(list), onMessage(msg), onMessageChange(msg), onMessageRemove(id),
+//   onRound(round|null), onScores(obj), onChunk(id, chunk), onChunkRemove(id), onDrawReset(), onError(err)
+// }
 export async function joinRoom(code, name, handlers) {
   if (!(await roomExists(code))) throw new Error(`"${code}" 방이 없어요. 방 코드를 다시 확인해 주세요.`);
   await set(ref(db, `${ROOMS}/${code}/members/${myUid}`), { name });
 
   leaveRoom();
   const base = `${ROOMS}/${code}`;
-  const r = { code, name, base, stops: [], connRef: null, confirmed: false, members: {}, online: {}, pending: new Set(), handlers };
+  const r = {
+    code, name, base, stops: [], connRef: null, confirmed: false, members: {}, online: {},
+    pending: new Set(), handlers, round: null, drawStops: [], drawRid: null, clearing: false,
+  };
   room = r;
 
   const fail = (e) => handlers.onError(e);
@@ -105,7 +116,6 @@ export async function joinRoom(code, name, handlers) {
     });
     handlers.onMembers(list);
   };
-  r.emitMembers = emitMembers;
 
   r.stops.push(onValue(ref(db, `${base}/members`), (s) => { r.members = s.val() || {}; emitMembers(); }, fail));
   r.stops.push(onValue(ref(db, `${base}/online`), (s) => {
@@ -138,7 +148,37 @@ export async function joinRoom(code, name, handlers) {
     if (!r.pending.has(s.key)) handlers.onMessageChange(toMsg(s));
   }, fail));
   r.stops.push(onChildRemoved(msgsQ, (s) => handlers.onMessageRemove(s.key), fail));
-  r.msgsQ = msgsQ;
+
+  // 지금 문제
+  r.stops.push(onValue(ref(db, `${base}/state/round`), (s) => {
+    const round = s.val();
+    r.round = round;
+    watchDrawing(r, round?.id ?? null);
+    handlers.onRound(round);
+  }, fail));
+
+  // 점수
+  r.stops.push(onValue(ref(db, `${base}/state/scores`), (s) => handlers.onScores(s.val() || {}), fail));
+}
+
+// 문제가 바뀌면 그 문제의 그림 조각만 듣는다.
+function watchDrawing(r, rid) {
+  if (r.drawRid === rid) return;
+  r.drawStops.forEach((stop) => stop());
+  r.drawStops = [];
+  r.drawRid = rid;
+  r.handlers.onDrawReset();
+  if (!rid) return;
+  const fail = (e) => r.handlers.onError(e);
+  const drawRef = ref(db, `${r.base}/state/draw/${rid}`);
+  r.drawStops.push(onChildAdded(drawRef, (s) => {
+    if (r.pending.has(s.key)) return; // 내가 그린 조각도 서버가 받아 준 뒤에 보인다
+    r.handlers.onChunk(s.key, s.val());
+  }, fail));
+  r.drawStops.push(onChildRemoved(drawRef, (s) => {
+    if (r.clearing) return;
+    r.handlers.onChunkRemove(s.key);
+  }, fail));
 }
 
 /* ---------- 말 보내기 ---------- */
@@ -160,6 +200,82 @@ export async function sendMessage(text) {
   }
 }
 
+/* ---------- 문제 내기 ---------- */
+
+// 새 문제 번호(서버에 쓰지 않고 번호만 만든다)
+export function newRoundId() {
+  if (!room) throw new Error("방에 들어가 있지 않아요.");
+  return push(ref(db, `${room.base}/state/round`)).key;
+}
+
+// 문제를 낼 수 있는 때: 문제가 없을 때, 누가 맞혔을 때, 내 문제일 때, 그리는 사람이 나갔을 때
+function canReplace(r, cur) {
+  return !cur || !!cur.winner || cur.drawer === myUid || !r.online[cur.drawer];
+}
+
+export async function startRound(rid, hash, len) {
+  const r = room;
+  if (!r) throw new Error("방에 들어가 있지 않아요.");
+  const roundRef = ref(db, `${r.base}/state/round`);
+  const result = await runTransaction(roundRef, (cur) => {
+    if (!canReplace(r, cur)) return; // 그만둔다
+    return { id: rid, drawer: myUid, drawerName: r.name, hash, len, startedAt: serverTimestamp() };
+  }, { applyLocally: false });
+  if (!result.committed) throw new Error("다른 사람이 문제를 내고 있어요. 그 문제가 끝나면 낼 수 있어요.");
+  // 지난 문제 그림은 지운다
+  await remove(ref(db, `${r.base}/state/draw`));
+}
+
+/* ---------- 그림 그리기 ---------- */
+
+export async function sendChunk(rid, chunk) {
+  const r = room;
+  if (!r) return;
+  const chunkRef = push(ref(db, `${r.base}/state/draw/${rid}`));
+  r.pending.add(chunkRef.key);
+  try {
+    await set(chunkRef, chunk);
+    r.pending.delete(chunkRef.key);
+    if (room === r && r.drawRid === rid) r.handlers.onChunk(chunkRef.key, chunk);
+  } catch (e) {
+    r.pending.delete(chunkRef.key);
+    throw e;
+  }
+}
+
+export async function clearDrawing(rid) {
+  const r = room;
+  if (!r) return;
+  r.clearing = true;
+  try {
+    await remove(ref(db, `${r.base}/state/draw/${rid}`));
+    if (room === r && r.drawRid === rid) r.handlers.onDrawReset();
+  } finally {
+    r.clearing = false;
+  }
+}
+
+/* ---------- 맞히기 ---------- */
+
+// 내 답이 맞으면 부른다. 먼저 맞힌 한 사람만 이긴다.
+// 돌려주는 값: "won" (내가 맞힘) / "late" (다른 사람이 먼저 맞힘) / "own" (내 문제)
+export async function claimWin(rid, hash, answerText) {
+  const r = room;
+  if (!r) throw new Error("방에 들어가 있지 않아요.");
+  let why = "late";
+  const roundRef = ref(db, `${r.base}/state/round`);
+  const result = await runTransaction(roundRef, (cur) => {
+    if (!cur) return cur; // 처음에 비어 보이면 서버 값을 받아 다시 시도한다
+    if (cur.id !== rid || cur.hash !== hash || cur.winner) { why = "late"; return; }
+    if (cur.drawer === myUid) { why = "own"; return; }
+    return { ...cur, winner: myUid, winnerName: r.name, answer: answerText, wonAt: serverTimestamp() };
+  }, { applyLocally: false });
+  if (!result.committed || result.snapshot.val()?.winner !== myUid) return why;
+  await runTransaction(ref(db, `${r.base}/state/scores/${myUid}`),
+    (n) => (typeof n === "number" ? n : 0) + 1, { applyLocally: false });
+  return "won";
+}
+
 /* ---------- 방 나가기 / 페이지 떠나기 ---------- */
 
 export function leaveRoom() {
@@ -167,6 +283,7 @@ export function leaveRoom() {
   if (!r) return;
   room = null;
   r.stops.forEach((stop) => stop());
+  r.drawStops.forEach((stop) => stop());
   if (r.connRef) {
     onDisconnect(r.connRef).cancel().catch(() => {});
     remove(r.connRef).catch(() => {});

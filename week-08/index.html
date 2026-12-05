@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>실시간 채팅방</title>
+  <title>그림 맞히기 채팅방</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>실시간 채팅방</h1>
+    <h1>그림 맞히기 채팅방</h1>
     <p id="status" class="status">연결하는 중…</p>
     <p id="error" class="error" hidden></p>
 
     <!-- 방 밖 화면 -->
     <section id="lobby" hidden>
       <div class="card">
-        <h2>① 방 만들기</h2>
+        <h2>방 만들기</h2>
         <button id="createBtn" type="button">방 만들기</button>
         <p id="newCode" class="new-code" hidden></p>
       </div>
 
       <form id="joinForm" class="card">
-        <h2>② 방 들어가기</h2>
+        <h2>방 들어가기</h2>
         <label>방 코드
           <input id="codeInput" maxlength="4" autocomplete="off" placeholder="예: AB12" required>
         </label>
@@ -41,15 +41,38 @@
 
       <div class="room-body">
         <div class="card people">
-          <h3>③ 방에 있는 사람</h3>
+          <h3>사람과 점수</h3>
           <ul id="people"></ul>
         </div>
 
+        <div class="card board">
+          <div class="board-head">
+            <p id="roundInfo" class="round-info">아직 문제가 없어요. 누구나 문제를 낼 수 있어요.</p>
+            <button id="askBtn" type="button">문제 내기</button>
+          </div>
+          <form id="askForm" class="ask" hidden>
+            <input id="answerInput" maxlength="20" autocomplete="off" placeholder="정답을 적으세요 (예: 사과) — 다른 사람에게는 안 보여요">
+            <button type="submit">시작</button>
+            <button type="button" id="askCancel" class="small">취소</button>
+          </form>
+
+          <div class="canvas-wrap">
+            <canvas id="canvas"></canvas>
+            <div id="banner" class="banner" hidden></div>
+          </div>
+
+          <div id="tools" class="tools" hidden>
+            <div id="colors" class="colors"></div>
+            <div id="widths" class="widths"></div>
+            <button id="clearBtn" type="button" class="small">모두 지우기</button>
+          </div>
+        </div>
+
         <div class="card talk">
-          <h3>④ 대화</h3>
+          <h3>대화 · 답 쓰기</h3>
           <ol id="messages"></ol>
           <form id="sendForm" class="send">
-            <input id="textInput" maxlength="200" autocomplete="off" placeholder="할 말을 쓰세요 (200글자까지)">
+            <input id="textInput" maxlength="200" autocomplete="off" placeholder="답이나 할 말을 쓰세요">
             <button type="submit">보내기</button>
           </form>
         </div>
