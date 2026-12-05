@@ -74,14 +74,14 @@ function renderPeople() {
     li.className = p.here ? "here" : "away";
     const dot = document.createElement("span");
     dot.className = "dot";
-    dot.title = p.here ? "들어와 있음" : "나감";
+    dot.title = p.here ? "들어와 있음" : "나가 있음";
     const name = document.createElement("span");
     name.className = "pname";
     const drawing = round && !round.winner && round.drawer === p.uid ? " ✏️" : "";
     name.textContent = p.name + (p.me ? " (나)" : "") + drawing;
     const state = document.createElement("span");
     state.className = "state";
-    state.textContent = p.here ? "들어와 있음" : "나감";
+    state.textContent = p.here ? "들어와 있음" : "나가 있음";
     const score = document.createElement("span");
     score.className = "score";
     score.textContent = `${p.score}점`;
