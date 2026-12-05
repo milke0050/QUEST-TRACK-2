@@ -1,16 +1,20 @@
 /* =========================================================
- * input.js — 키보드 읽기 + 커맨드 입력 버퍼 + 커맨드 판정
+ * input.js — 키보드·게임패드 읽기 + 커맨드 입력 버퍼 + 커맨드 판정
  *
  * 흐름
- *  1) 매 프레임 지금 누르고 있는 방향을 숫자(1~9)로 바꾼다.
+ *  1) 매 프레임 지금 누르고 있는 화살표를 숫자(1~9)로 바꾼다.
  *  2) 방향이 바뀔 때마다 { 방향, 시각 } 을 버퍼에 쌓는다.
  *  3) Space(발사)를 누르면 버퍼를 뒤에서부터 읽어 마법 커맨드와 맞는지 본다.
+ *
+ * 게임패드는 키보드 키로 바꿔서 같은 길로 들어온다.
+ *   왼쪽 스틱 → WASD   십자키 → 화살표   A → Space   B → Shift
+ *   Y → C(도구)   X → V(도구 바꾸기)   LB → F(상호작용)   RB → Tab(지원병)
+ *   LT / RT → [ / ](지원 비율)   Back → K(스킬트리)   Start → Esc
  * ========================================================= */
 
 // ---------- 키보드 ----------
-const Keys = { down: new Set(), pressed: new Set() };
+const Keys = { down: new Set(), pressed: new Set(), padDown: new Set() };
 const BLOCK_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
-// 대쉬 키 (왼쪽·오른쪽 Shift 둘 다)
 function dashPressed() { return wasPressed('ShiftLeft') || wasPressed('ShiftRight'); }
 
 window.addEventListener('keydown', e => {
@@ -26,30 +30,50 @@ window.addEventListener('keyup', e => {
 window.addEventListener('blur', () => Keys.down.clear());
 
 function wasPressed(code) { return Keys.pressed.has(code); }
-function isDown(code) { return Keys.down.has(code); }
+function isDown(code) { return Keys.down.has(code) || Keys.padDown.has(code); }
 function endFrameInput() { Keys.pressed.clear(); }
 
+// ---------- 게임패드 ----------
+const PAD_BUTTONS = { 0:'Space', 1:'ShiftLeft', 2:'KeyV', 3:'KeyC', 4:'KeyF', 5:'Tab', 6:'BracketLeft', 7:'BracketRight', 8:'KeyK', 9:'Escape',
+  12:'ArrowUp', 13:'ArrowDown', 14:'ArrowLeft', 15:'ArrowRight' };
+let padConnected = false;
+function pollGamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const pad = [...pads].find(p => p && p.connected);
+  padConnected = !!pad;
+  const now = new Set();
+  if (pad) {
+    for (const i in PAD_BUTTONS) {
+      const b = pad.buttons[i];
+      if (b && (b.pressed || b.value > 0.5)) now.add(PAD_BUTTONS[i]);
+    }
+    const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+    if (ax < -0.35) now.add('KeyA'); if (ax > 0.35) now.add('KeyD');
+    if (ay < -0.35) now.add('KeyW'); if (ay > 0.35) now.add('KeyS');
+  }
+  for (const c of now) if (!Keys.padDown.has(c)) { Keys.pressed.add(c); Sound.init(); }
+  Keys.padDown = now;
+}
+
+// 이동 방향 (WASD / 왼쪽 스틱). 길이 0 또는 1
+function readMove() {
+  let x = (isDown('KeyD') ? 1 : 0) - (isDown('KeyA') ? 1 : 0);
+  let y = (isDown('KeyS') ? 1 : 0) - (isDown('KeyW') ? 1 : 0);
+  const l = Math.hypot(x, y);
+  return l ? { x: x / l, y: y / l } : { x: 0, y: 0 };
+}
+
 // 커맨드용 키(화살표)를 숫자 패드 방향으로 바꾼다.
-// 마법 커맨드는 화살표, 이동은 A/D — 둘을 나눠서 커맨드를 넣어도 캐릭터가 움직이지 않는다.
 // 커맨드는 바라보는 방향과 상관없이 늘 같다: → 는 언제나 6, ← 는 언제나 4.
-// (facing 은 예전 코드와 맞추려고 받기만 하고 쓰지 않음)
-function readDirection(facing) {
+function readDirection() {
   const x = (isDown('ArrowRight') ? 1 : 0) - (isDown('ArrowLeft') ? 1 : 0);
   const y = (isDown('ArrowUp') ? 1 : 0) - (isDown('ArrowDown') ? 1 : 0);
   return 5 + x + y * 3;
 }
 
-
-// 좌우 반전 (1↔3, 4↔6, 7↔9)
-function mirrorDir(d) {
-  if (d % 3 === 1) return d + 2;
-  if (d % 3 === 0) return d - 2;
-  return d;
-}
-
-// 화면에 보여 줄 화살표 (뒤집지 않음)
-function arrowFor(d, facing) { return ARROWS[d]; }
-function cmdToArrows(cmd, facing) { return cmd.map(d => arrowFor(d, facing)).join(''); }
+// 화면에 보여 줄 화살표
+function arrowFor(d) { return ARROWS[d]; }
+function cmdToArrows(cmd) { return cmd.map(d => arrowFor(d)).join(''); }
 
 // ---------- 커맨드 입력 버퍼 ----------
 class CommandBuffer {
@@ -74,7 +98,7 @@ class CommandBuffer {
 /* ---------------------------------------------------------
  * 커맨드 판정
  *  list       : 버퍼
- *  cmd        : 필요한 방향 배열 (예: [2,3,6])
+ *  cmd        : 필요한 방향 배열 (예: [2,6])
  *  now        : 지금 시각(ms)
  *  currentDir : 지금 누르고 있는 방향
  *  windowMs   : 첫 방향 ~ 마지막 방향 허용 시간
@@ -115,7 +139,6 @@ function matchCommand(list, cmd, now, currentDir, windowMs, maxNoise) {
 function explainFail(list, cmd, now, currentDir, windowMs, maxNoise) {
   const r = matchCommand(list, cmd, now, currentDir, windowMs, maxNoise);
   if (r.ok) return null;
-  // 시간·실수 제한을 풀고 다시 보면 원인을 알 수 있다
   const loose = matchCommand(list, cmd, now, currentDir, Infinity, Infinity);
   if (loose.ok) {
     if (loose.duration > windowMs) return `너무 느려요 (${(loose.duration / 1000).toFixed(2)}초 / 허용 ${(windowMs / 1000).toFixed(2)}초)`;

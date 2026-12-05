@@ -65,3 +65,24 @@ button:hover { background: #3c41a0; }
 .sp { display: flex; justify-content: space-between; padding: 6px 10px; background: #161a3d; border-color: #333a7a; font-weight: bold; }
 .sp span { color: #fff; letter-spacing: 1px; font-weight: normal; }
 .sp.on { background: #34308a; border-color: #ffe08a; }
+
+/* ---------- v0.2: 픽셀 글꼴 · 특성 · 스킬 트리 ---------- */
+body, button, #overlay { font-family: 'Galmuri11', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; }
+#overlay { justify-content: flex-start; padding-top: 28px; }
+#overlay h1 { margin-top: 120px; }
+.pr-list.traits, .pr-list.tree { max-width: 1200px; width: 100%; align-items: flex-start; }
+.pr-list.tree .grp { flex: 1 1 160px; }
+.tr, .node {
+  display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px 10px;
+  background: #161a2e; border: 2px solid #3a3f60; border-radius: 4px; font-size: 13px;
+}
+.tr b, .node b { font-size: 14px; margin: 0; }
+.tr span, .node span { color: #c3c7ee; font-size: 12px; }
+.tr i, .node i { color: #8f96c4; font-size: 11px; font-style: normal; }
+.tr.on { border-color: #7dffd0; background: #13302a; }
+.tr.locked { opacity: 0.55; }
+.node { border-left: 5px solid var(--c); }
+.node.on { background: #1d2e22; border-color: #7dffa0; border-left-color: var(--c); }
+.node.can { border-color: var(--c); box-shadow: 0 0 10px var(--c); }
+.node.locked { opacity: 0.4; }
+.node small { color: #ffe08a; font-size: 11px; }

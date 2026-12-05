@@ -1,6 +1,6 @@
 /* =========================================================
  * main.js — 게임 전체 흐름
- *  타이틀 → 모험(방 1~4, 방마다 보상 고르기) → 5층 밴시 → 승리/패배
+ *  타이틀 → 계정 특성 고르기 → 1층 탐험(무작위 방들) → 밴시의 성소 → 승리/패배 → 영혼 결정
  *  또는 타이틀 → 연습장
  * ========================================================= */
 
@@ -8,19 +8,25 @@ let G = null;            // 지금 게임 상태 (없으면 타이틀 화면)
 let titleTime = 0;
 
 function newGame(mode) {
-  return {
+  const meta = loadMeta();
+  const g = {
     mode,                 // 'run' 모험 / 'practice' 연습장
-    state: 'play',        // 'play' 'reward' 'pause' 'over' 'win'
+    state: 'play',        // 'play' 'menu' 'tree' 'pause' 'over' 'win'
     time: 0, now: 0,
     player: createPlayer(mode === 'practice' ? SPELLS.map(s => s.id) : STARTING_SPELLS),
-    enemies: [], shots: [], hostile: [],
+    enemies: [], shots: [], hostile: [], puddles: [],
     particles: [], texts: [], lines: [], rings: [], anims: [],
-    shake: 0, wailFlash: 0,
-    roomIndex: 0, waveIndex: 0, spawnQueue: [], clearT: 0,
-    boss: null, victoryT: 0, banner: null, rewards: [],
+    notices: [], combo: { count: 0, t: 0, pop: 0 }, ultFlash: 0,
+    shake: 0, wailFlash: 0, fade: 0,
+    spawnQueue: [], boss: null, bossDeath: null, victoryT: 0, banner: null, choice: null, nearProp: null,
+    run: { points: 0, learned: [], passives: [], coins: 0, roomsCleared: 0, elitesCleared: 0, bossKilled: false },
+    traits: mode === 'run' ? meta.equipped.slice() : [],
     mastery: loadMastery(),
-    stats: { casts: 0, perfect: 0, combos: 0, fails: 0, breaks: 0, kills: 0, damage: 0 },
+    stats: { casts: 0, perfect: 0, combos: 0, fails: 0, breaks: 0, kills: 0, damage: 0, damageTaken: 0, detonations: 0, bestCombo: 0 },
+    floor: null, room: null,
   };
+  recomputeMods(g);
+  return g;
 }
 
 // ---------- 화면 전환 ----------
@@ -34,14 +40,27 @@ function startRun() {
   Practice.close();
   Overlay.hide();
   G = newGame('run');
-  startRoom();
+  // 계정 특성: 시작 보너스
+  if (G.mods.startChain && !G.run.learned.includes('c1')) { G.run.learned.push('c1'); recomputeMods(G); }
+  if (G.mods.startSpell) {
+    const pool = SPELLS.filter(s => (s.rarity === 'rare' || s.rarity === 'epic') && !G.player.spells.includes(s.id));
+    const sp = pool[Math.floor(Math.random() * pool.length)];
+    if (sp) { G.player.spells.push(sp.id); notice(G, `유산의 마법: ${sp.name}`, RARITIES[sp.rarity].color, ELEMENTS[sp.element].icon); }
+  }
+  const meta = loadMeta(); meta.runs++; saveMeta(meta);
+  G.floor = generateFloor(G, 0);
+  enterRoom(G, G.floor.start, null);
+  G.banner = { text: G.floor.name, sub: '문 쪽으로 걸어가면 다음 방 · 지도에서 ☠ 보스방을 찾아라', t: 3 };
+  if (G.traits.length) notice(G, `특성 ${G.traits.length}개 적용 중`, '#7dffd0', '✦');
 }
 
 function startPractice() {
   Overlay.hide();
   G = newGame('practice');
+  G.room = { type: 'start', props: [], pickups: [], decor: [], doors: {}, cleared: true };
   G.player.support.target = null;
-  spawnEnemy(G, 'dummy', 1, 1000);
+  G.player.x = ROOM_CX - 260; G.player.y = ROOM_CY;
+  spawnEnemy(G, 'dummy', ROOM_CX + 200, ROOM_CY);
   Practice.open();
 }
 
@@ -49,101 +68,34 @@ function resumeGame() {
   if (G && G.state === 'pause') { G.state = 'play'; Overlay.hide(); }
 }
 
-// ---------- 방 진행 ----------
-function startRoom() {
-  const room = ROOMS[G.roomIndex];
-  G.enemies = []; G.shots = []; G.hostile = [];
-  G.waveIndex = 0; G.spawnQueue = []; G.clearT = 0;
-  G.player.x = 300;
-  if (room.boss) {
-    spawnBoss(G);
-    G.banner = { text: room.name, sub: '보호막을 복합 마법으로 깨고, 노출된 마법진을 노려라!', t: 3 };
-  } else {
-    G.banner = { text: room.name, sub: '', t: 2 };
-    spawnWave();
-  }
+function openTree() {
+  if (!G || G.mode !== 'run' || G.state !== 'play') return;
+  G.state = 'tree';
+  Overlay.tree(G);
 }
-
-function spawnWave() {
-  const list = ROOMS[G.roomIndex].waves[G.waveIndex];
-  // 양쪽에서 번갈아 0.7초 간격으로 등장
-  G.spawnQueue = list.map((type, i) => ({ type, side: i % 2 === 0 ? 1 : -1, delay: 0.8 + i * 0.7 }));
-}
-
-function roomCleared() {
-  const p = G.player;
-  p.hp = Math.min(p.maxHp, p.hp + 20);
-  p.mana = p.maxMana;
-  G.rewards = makeRewards();
-  G.state = 'reward';
-  Overlay.reward(G.rewards);
-}
-
-// ---------- 보상 (마법 뽑기) ----------
-function rollRarity(floor) {
-  // 3층부터 영웅·전설 확률 2배
-  const weights = RARITY_ORDER.map(r => RARITIES[r].chance * (floor >= 2 && (r === 'epic' || r === 'legendary') ? 2 : 1));
-  let n = Math.random() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < weights.length; i++) { n -= weights[i]; if (n <= 0) return RARITY_ORDER[i]; }
-  return 'common';
-}
-
-function makeSpellReward(exclude) {
-  const p = G.player;
-  let rar = rollRarity(G.roomIndex);
-  // 그 희귀도에 아직 없는 마법이 없으면 한 단계씩 내려가며 찾기
-  for (let idx = RARITY_ORDER.indexOf(rar); idx >= 0; idx--) {
-    const pool = SPELLS.filter(s => s.rarity === RARITY_ORDER[idx] && !p.spells.includes(s.id) && !exclude.includes(s.id));
-    if (pool.length) {
-      const sp = pool[Math.floor(Math.random() * pool.length)];
-      return { kind: 'spell', id: sp.id, tag: `${RARITIES[sp.rarity].name} ${ELEMENTS[sp.element].icon} ${ELEMENTS[sp.element].name} 마법`,
-        title: sp.name, cmd: cmdToArrows(sp.cmd, 1), desc: sp.desc, color: RARITIES[sp.rarity].color };
-    }
-  }
-  return null;
-}
-
-function makeRewards() {
-  const p = G.player;
-  const opts = [];
-  const taken = [];
-  for (let i = 0; i < 2; i++) {
-    const r = makeSpellReward(taken);
-    if (r) { opts.push(r); taken.push(r.id); }
-  }
-  // 세 번째 칸: 도구 / 지원병 강화 / 최대 체력
-  const extras = [];
-  const toolIds = Object.keys(TOOLS);
-  const tid = toolIds[Math.floor(Math.random() * toolIds.length)];
-  if (p.tools.length < MAX_TOOLS) extras.push({ kind: 'tool', id: tid, tag: '도구', title: `${TOOLS[tid].icon} ${TOOLS[tid].name}`, desc: TOOLS[tid].desc, color: '#ffe9a8' });
-  const s = p.support;
-  if (s.speedLv < 3) extras.push({ kind: 'support', id: 'speed', tag: '지원병 강화', title: '빠른 손놀림', desc: `자동 입력 간격 ${supportInterval(p).toFixed(2)}초 → ${Math.max(SUPPORT.minInterval, supportInterval(p) - SUPPORT.intervalStep).toFixed(2)}초`, color: '#ffd27f' });
-  if (s.displayLv < 1) extras.push({ kind: 'support', id: 'display', tag: '지원병 강화', title: '친절한 안내', desc: '다음에 넣을 방향을 크게 표시해 준다.', color: '#ffd27f' });
-  if (s.manaLv < 3) extras.push({ kind: 'support', id: 'mana', tag: '지원병 강화', title: '마나 절약', desc: '지원병이 도운 마법의 마나 소모 -8%.', color: '#ffd27f' });
-  extras.push({ kind: 'hp', tag: '몸 단련', title: '최대 체력 +20', desc: '최대 체력이 20 늘고 그만큼 회복한다.', color: '#ff9a9a' });
-  while (opts.length < 3 && extras.length) opts.push(extras.splice(Math.floor(Math.random() * extras.length), 1)[0]);
-  return opts;
-}
-
-function pickReward(i) {
-  if (!G || G.state !== 'reward') return;
-  const o = G.rewards[i];
-  const p = G.player;
-  if (o.kind === 'spell') p.spells.push(o.id);
-  else if (o.kind === 'tool') p.tools.push(o.id);
-  else if (o.kind === 'support') p.support[o.id + 'Lv']++;
-  else if (o.kind === 'hp') { p.maxHp += 20; p.hp += 20; }
-  Overlay.hide();
-  G.roomIndex++;
+function closeTree() {
+  if (!G || G.state !== 'tree') return;
   G.state = 'play';
-  startRoom();
+  Overlay.hide();
 }
 
 // ---------- 패배 / 승리 ----------
+function finishRun(win) {
+  const shards = shardsForRun(G);
+  const meta = loadMeta();
+  meta.shards += shards;
+  if (win) meta.bossWins++;
+  meta.best = Math.max(meta.best, G.run.roomsCleared);
+  saveMeta(meta);
+  metaRef = null;
+  Overlay.end(win, G, shards);
+}
+
 function onPlayerDead(G) {
   if (G.state !== 'play') return;
+  if (G.mode === 'practice') { G.player.hp = G.player.maxHp; return; }
   G.state = 'over';
-  setTimeout(() => Overlay.end(false, G), 600);
+  setTimeout(() => finishRun(false), 700);
 }
 
 // ---------- 매 프레임 ----------
@@ -158,30 +110,21 @@ function update(dt) {
   updateEnemies(G, dt);
   updateShots(G, dt);
   updateHostile(G, dt);
+  updateAutoCharge(G, dt);
   G.enemies = G.enemies.filter(e => !e.dead);
+  G.stats.bestCombo = Math.max(G.stats.bestCombo, G.combo.count);
 
-  // 대기 중인 적 등장
-  for (const q of G.spawnQueue) {
-    q.delay -= dt;
-    if (q.delay <= 0) { spawnEnemy(G, q.type, q.side); q.done = true; }
+  if (G.mode === 'practice') {
+    if (!G.enemies.length) spawnEnemy(G, 'dummy', ROOM_CX + 200, ROOM_CY);
+    return;
   }
-  G.spawnQueue = G.spawnQueue.filter(q => !q.done);
-
-  if (G.mode === 'run') {
-    const room = ROOMS[G.roomIndex];
-    if (room.boss) {
-      if (G.victoryT > 0) {
-        G.victoryT -= dt;
-        if (G.victoryT <= 0) { G.state = 'win'; Overlay.end(true, G); }
-      }
-    } else if (G.enemies.length === 0 && G.spawnQueue.length === 0) {
-      G.clearT += dt;
-      if (G.clearT > 0.8) {
-        G.clearT = 0;
-        G.waveIndex++;
-        if (G.waveIndex < room.waves.length) spawnWave();
-        else roomCleared();
-      }
+  updateRoom(G, dt);
+  if (G.victoryT > 0) {
+    G.victoryT -= dt;
+    if (G.victoryT <= 0 && G.state === 'play') {
+      G.room.cleared = true;
+      G.state = 'win';
+      finishRun(true);
     }
   }
 }
@@ -191,6 +134,21 @@ function frame(ts) {
   const dt = Math.min(1 / 30, (ts - lastTs) / 1000 || 0);
   lastTs = ts;
   try {
+    pollGamepad();
+    if (G) {
+      // 메뉴 키
+      if (wasPressed('Escape')) {
+        if (G.mode === 'practice') goTitle();
+        else if (G.state === 'play') { G.state = 'pause'; Overlay.pause(); }
+        else if (G.state === 'pause') resumeGame();
+        else if (G.state === 'tree') closeTree();
+      }
+      if (G && wasPressed('KeyK')) { if (G.state === 'play') openTree(); else if (G.state === 'tree') closeTree(); }
+      if (G && wasPressed('KeyQ')) showSpellbook = !showSpellbook;
+      if (G && G.state === 'menu' && G.choice) {
+        for (let i = 1; i <= 4; i++) if (wasPressed('Digit' + i)) { pickChoice(i - 1); break; }
+      }
+    }
     if (G) {
       if (G.state === 'play') update(dt);
       updateFx(G, dt);
@@ -209,14 +167,6 @@ function frame(ts) {
   endFrameInput();
   requestAnimationFrame(frame);
 }
-
-// Esc: 일시정지 / 연습장 나가기
-window.addEventListener('keydown', e => {
-  if (e.code !== 'Escape' || !G) return;
-  if (G.mode === 'practice') { goTitle(); return; }
-  if (G.state === 'play') { G.state = 'pause'; Overlay.pause(); }
-  else if (G.state === 'pause') resumeGame();
-});
 
 goTitle();
 requestAnimationFrame(frame);

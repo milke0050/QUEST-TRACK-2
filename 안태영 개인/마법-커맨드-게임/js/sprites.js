@@ -1,15 +1,19 @@
 /* =========================================================
  * sprites.js — 스프라이트 시트(그림 파일) 불러오기와 이펙트 애니메이션
  *
- *  시트 = 같은 크기 프레임이 가로 한 줄로 이어진 PNG
+ *  시트 = 같은 크기 프레임이 가로 한 줄로 이어진 PNG (cols 가 있으면 격자)
  *  Anim = 화면에 한 번 재생되는 애니메이션 (위치, 크기, 시간)
  *
  *  그림이 아직 안 불러와졌으면 Sprites.ready() 가 false 라서
  *  예전의 도형 이펙트로 대신 그린다. (그림 파일이 없어도 게임은 돌아감)
  * ========================================================= */
 
-// 에셋: Torch Drop (CC0, 출처 표기 필요 없음)
+// 화면 글꼴: 픽셀 글꼴(Galmuri)이 있으면 쓰고, 없으면 맑은 고딕
+const PIXEL_FONT = "'Galmuri11', 'Galmuri9', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+
+// 에셋: Torch Drop (CC0, 출처 표기 필요 없음) + 밴시 시트(사용자 제공, 4×4 격자)
 const SHEETS = {
+  banshee:     { src: 'assets/images/banshee.png',                  fw: 214, fh: 213, frames: 16, cols: 4, fps: 6,  loop: true },  // 밴시 (4×4)
   windFly:     { src: 'assets/images/wind_fly.png',                 fw: 48,  fh: 35,  frames: 5,  fps: 12, loop: true },  // 바람 칼날 날기
   windExplode: { src: 'assets/images/wind_explode.png',             fw: 48,  fh: 35,  frames: 5,  fps: 14, loop: false }, // 바람 칼날 터짐
   spark:       { src: 'assets/images/lightning-spark_explode.png',  fw: 104, fh: 220, frames: 20, fps: 24, loop: false }, // 하늘색 전기 스파크
@@ -41,7 +45,9 @@ const Sprites = {
     if (opt.rot) ctx.rotate(opt.rot);
     ctx.scale((opt.flip || 1) * scale, scale);
     const dy = opt.anchor === 'bottom' ? -s.fh : -s.fh / 2;
-    ctx.drawImage(s.img, frame * s.fw, 0, s.fw, s.fh, -s.fw / 2, dy, s.fw, s.fh);
+    const cols = s.cols || s.frames;
+    const sx = (frame % cols) * s.fw, sy = Math.floor(frame / cols) * s.fh;
+    ctx.drawImage(s.img, sx, sy, s.fw, s.fh, -s.fw / 2, dy, s.fw, s.fh);
     ctx.restore();
   },
 };
