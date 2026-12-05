@@ -11,3 +11,9 @@
 - 화면에는 서버가 받아 준 값만 보인다.
 - 보안 규칙은 선생님이 게시한 것을 쓰고, 고치지 않는다.
 - 답은 한국어로 한다.
+
+## 채팅방 (week-08/index.html)
+- 익명 로그인(페이지를 열면 저절로). 같은 브라우저면 같은 사람으로 알아본다.
+- 방은 Realtime Database 의 `apps/milke0050/rooms/{코드}` 아래에 만든다.
+  - `owner`: 방을 만든 사람 uid · `members/{uid}`: 별명 · `online/{uid}/{탭마다 하나}`: 들어와 있음 · `messages/{id}`: uid · 별명 · 말 · 서버 시각
+- 파일: chat.js(Firebase 와 주고받는 코드는 모두 여기) · app.js(화면) · style.css · database.rules.json(선생님이 게시한 보안 규칙, 고치지 않음)

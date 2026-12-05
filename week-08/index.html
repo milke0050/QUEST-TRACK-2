@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>실시간 채팅방</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>실시간 채팅방</h1>
+    <p id="status" class="status">연결하는 중…</p>
+    <p id="error" class="error" hidden></p>
+
+    <!-- 방 밖 화면 -->
+    <section id="lobby" hidden>
+      <div class="card">
+        <h2>① 방 만들기</h2>
+        <button id="createBtn" type="button">방 만들기</button>
+        <p id="newCode" class="new-code" hidden></p>
+      </div>
+
+      <form id="joinForm" class="card">
+        <h2>② 방 들어가기</h2>
+        <label>방 코드
+          <input id="codeInput" maxlength="4" autocomplete="off" placeholder="예: AB12" required>
+        </label>
+        <label>별명 (1~10글자)
+          <input id="nameInput" maxlength="10" autocomplete="off" placeholder="예: 태태" required>
+        </label>
+        <button type="submit">들어가기</button>
+      </form>
+    </section>
+
+    <!-- 방 안 화면 -->
+    <section id="roomView" hidden>
+      <div class="room-head">
+        <h2>방 <span id="roomCode"></span></h2>
+        <button id="leaveBtn" type="button" class="small">방 나가기</button>
+      </div>
+
+      <div class="room-body">
+        <div class="card people">
+          <h3>③ 방에 있는 사람</h3>
+          <ul id="people"></ul>
+        </div>
+
+        <div class="card talk">
+          <h3>④ 대화</h3>
+          <ol id="messages"></ol>
+          <form id="sendForm" class="send">
+            <input id="textInput" maxlength="200" autocomplete="off" placeholder="할 말을 쓰세요 (200글자까지)">
+            <button type="submit">보내기</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
