@@ -431,10 +431,10 @@ function updateShots(G, dt) {
         s.timer -= dt;
         if (s.timer <= 0 && s.left > 0) {
           s.timer = s.interval; s.left--;
-          // 절반은 적 위치를 노리고, 절반은 아무 데나
+          // 0.35정도만 적에게 적중 나머지는 랜덤위치
           const alive = G.enemies.filter(e => !e.dead);
           let x, y;
-          if (alive.length && Math.random() < 0.55) { const e = alive[Math.floor(Math.random() * alive.length)]; x = e.x + rand(-30, 30); y = e.y + rand(-30, 30); }
+          if (alive.length && Math.random() < 0.35) { const e = alive[Math.floor(Math.random() * alive.length)]; x = e.x + rand(-30, 30); y = e.y + rand(-30, 30); }
           else { x = rand(ROOM.x0 + 40, ROOM.x1 - 40); y = rand(ROOM.y0 + 40, ROOM.y1 - 40); }
           if (!(s.element === 'electric' && strikeAnim(G, x, y, s.element))) {
             FX.lightning(G, x + rand(-20, 20), y - 420, x, y, s.color);
