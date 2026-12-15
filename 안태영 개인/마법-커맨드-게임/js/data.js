@@ -164,9 +164,9 @@ const COMBOS = [
   { seq:['fire','electric'],     tier:2, name:'전하 연소',  role:'상태이상', element:'electric', shape:'chain',  dmg:14, jumps:5, range:560, jumpRange:240, status:{ burn:2, pos:1 } },
   { seq:['electric','wind'],     tier:2, name:'뇌전 질주',  role:'이동·관통', element:'electric', shape:'dash',  dmg:24, distance:320, knock:160, status:{ neg:2 } },
   // 3단 (6)
-  { seq:['water','wind','fire'],             tier:3, name:'증기 폭발',   role:'광역 피해', element:'fire',     shape:'blast',  dmg:60, dist:240, radius:200, delay:0.35, status:{ burn:3 } },
+  { seq:['water','wind','fire'],             tier:3, name:'증기 폭발',   role:'광역 피해', element:'fire',     shape:'blast',  dmg:100, dist:240, radius:200, delay:0.35, status:{ burn:3 } },
   { seq:['electric','electric','electric'],  tier:3, name:'뇌운',       role:'광역 피해', element:'electric', shape:'rain',   dmg:16, count:20, status:{ shock:0.4, pos:1 } },
-  { seq:['water','water','water'],           tier:3, name:'절대 영도',   role:'군중 제어', element:'water',    shape:'strike', dmg:20, count:99, range:2000, radius:0, status:{ freeze:3, wet:2 } },
+  { seq:['water','water','water'],           tier:3, name:'절대 영도',   role:'군중 제어', element:'water',    shape:'strike', dmg:50, count:99, range:2000, radius:0, status:{ freeze:3, wet:2 } },
   { seq:['fire','fire','electric'],          tier:3, adv:true, name:'초고온 폭발', role:'최대 단일', element:'fire', shape:'blast', dmg:85, dist:220, radius:150, delay:0.4, status:{ burn:6 } },
   { seq:['wind','fire','electric'],          tier:3, adv:true, name:'뇌염 회오리', role:'광역 지속', element:'electric', shape:'wave', dmg:14, speed:300, w:170, life:2.4, multiHit:0.15, status:{ burn:2, neg:1 } },
   { seq:['water','water','electric'],        tier:3, adv:true, name:'전하 해일',   role:'전하 폭발', element:'electric', shape:'strike', dmg:18, count:10, range:1200, radius:70, status:{ wet:2, pos:3, neg:3 }, detonate:{ pos:true } },
