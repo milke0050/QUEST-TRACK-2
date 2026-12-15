@@ -9,6 +9,7 @@ const W = 1280, H = 720;
 const ROOM = { x0: 72, y0: 76, x1: 1208, y1: 596 };      // 벽 안쪽 바닥
 const ROOM_CX = (ROOM.x0 + ROOM.x1) / 2, ROOM_CY = (ROOM.y0 + ROOM.y1) / 2;
 
+
 /* ---------------------------------------------------------
  * 방향 표기 (격투게임에서 쓰는 "숫자 패드 표기")
  *   7 8 9      ↖ ↑ ↗
@@ -83,7 +84,7 @@ const SPELLS = [
   { id:'skybreath',  name:'천공의 숨', element:'wind', rarity:'legendary', cmd:[8,2,8,2,6,6], shape:'zone',  dmg:8,  dist:0, radius:300, life:3, tick:0.25, push:200, spreadAll:true, desc:'내 주변에 폭풍. 적을 밀어내고 상태이상을 주변으로 퍼뜨린다.' },
 
   // ---- 전기: 순간 폭발 피해·연쇄·양전하/음전하 ----
-  { id:'spark',      name:'스파크',    element:'electric', rarity:'common',    cmd:[8],             shape:'strike', dmg:9,  count:1, range:520, status:{ pos:1, shock:0.25 }, desc:'가까운 적에게 작은 번개. 양전하 +1.' },
+  { id:'spark',      name:'스파크',    element:'electric', rarity:'common',    cmd:[8],             shape:'strike', dmg:12,  count:1, range:520, status:{ pos:1, shock:0.25 }, desc:'가까운 적에게 작은 번개. 양전하 +1.' },
   { id:'thunder',    name:'번개 강타', element:'electric', rarity:'uncommon',  cmd:[6,2],           shape:'strike', dmg:18, count:1, range:620, radius:60, status:{ shock:0.5 }, detonate:{ pos:true }, desc:'굵은 번개. 쌓인 양전하를 터뜨린다.' },
   { id:'chainbolt',  name:'연쇄 번개', element:'electric', rarity:'rare',      cmd:[4,6,4,6],       shape:'chain',  dmg:15, jumps:4, range:560, jumpRange:230, status:{ neg:1, shock:0.3 }, desc:'적 사이를 튀는 번개. 맞은 적마다 음전하 +1.' },
   { id:'polarity',   name:'전하 분열', element:'electric', rarity:'epic',      cmd:[8,2,4,6,8],     shape:'strike', dmg:12, count:5, range:700, radius:50, status:{ pos:2, neg:2 }, desc:'다섯 적에게 양전하·음전하를 2씩 심는다.' },
@@ -99,7 +100,18 @@ const STARTING_SPELLS = ['ember', 'droplet', 'gust', 'spark'];
 const BASIC_BOLT = { id:'basic', name:'마력탄', element:'none', rarity:'common', cmd:[], shape:'bolt', dmg:5, speed:720, size:7, cooldown:0.28 };
 
 // 커맨드 입력 허용 시간(ms): 첫 방향 ~ 마지막 방향 사이. 길수록 넉넉하게.
-function windowFor(spell) { return 150 + 180 * spell.cmd.length; }
+function windowFor(spell) { 
+	if (spell.cmd.length == 1){
+		return 150 + 10;
+	}
+	if (spell.cmd.length == 2){
+		return 150 + 100;
+	}
+	if (spell.cmd.length == 3){
+		return 150 + 240;
+	}
+	return 150 + 180 *  spell.cmd.length;
+}
 
 /* ---------------------------------------------------------
  * 상태이상 수치 (status.js 가 씀)
@@ -203,11 +215,11 @@ const ACTIVES = {
 const MAX_ACTIVES = 5;
 
 const PASSIVES = {
-  emberRing:  { name:'잔불 반지',     icon:'💍', rarity:'common',    price:18, mods:{ burnDmgMul:0.3 },                  desc:'화상 피해 +30%.' },
+  emberRing:  { name:'잔불 반지',     icon:'💍', rarity:'common',    price:18, mods:{ burnDmgMul:0.3, elemFire:0.3  },                  desc:'화상 피해 +30%.' },
   wetCloak:   { name:'젖은 망토',     icon:'🧥', rarity:'common',    price:18, mods:{ wetMaxStacks:1, wetDurMul:0.3 },   desc:'젖음 최대 중첩 +1, 마르는 시간 +30%.' },
   capacitor:  { name:'축전기',        icon:'🔌', rarity:'uncommon',  price:24, mods:{ chargeMax:4 },                     desc:'전하 최대 중첩 +4.' },
   manaCrystal:{ name:'마나 결정',     icon:'🔷', rarity:'common',    price:18, mods:{ manaRegenMul:0.35 },               desc:'마나 회복 +35%.' },
-  metronome:  { name:'메트로놈',      icon:'🎵', rarity:'common',    price:16, mods:{ windowMul:0.2 },                   desc:'커맨드 입력 허용 시간 +20%.' },
+  metronome:  { name:'메트로놈',      icon:'🎵', rarity:'common',    price:16, modds:{ windowMul:0.2 },                   desc:'커맨드 입력 허용 시간 +20%.' },
   circleStone:{ name:'마법진 초석',   icon:'🪨', rarity:'uncommon',  price:22, mods:{ breakChanceMul:-0.2 },             desc:'마법진이 깨질 확률 -20%.' },
   echoCharm:  { name:'메아리 부적',   icon:'🔔', rarity:'uncommon',  price:26, mods:{ comboDmgMul:0.25 },                desc:'복합 마법 피해 +25%.' },
   giantHeart: { name:'거인의 심장',   icon:'❤', rarity:'uncommon',  price:24, mods:{ maxHpAdd:25 },                     desc:'최대 체력 +25.' },
