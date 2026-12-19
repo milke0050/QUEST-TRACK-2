@@ -869,6 +869,7 @@ const Overlay = {
         <button class="hit" style="${box(...b[3])}" onclick="quitGame()" aria-label="종료"></button>
       </div>`);
     overlayEl.className = 'title-screen';
+    Music.playTitle();
     overlayEl.querySelectorAll('.hit').forEach((btn, i) => {
       btn.addEventListener('mouseenter', () => this.selectTitle(i));
       btn.addEventListener('focus', () => this.selectTitle(i));
@@ -891,6 +892,7 @@ const Overlay = {
   },
 
   quit() {
+    Music.stop();
     this.show(`
       <h2 style="margin-top:220px">게임을 종료했어요</h2>
       <p class="sub">이 탭을 닫으면 돼요. (브라우저가 막아서 탭을 직접 닫을 수는 없어요)</p>

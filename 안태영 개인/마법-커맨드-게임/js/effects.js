@@ -249,7 +249,9 @@ function castEffect(G, spell, power, opts = {}) {
     case 'bolt':
       G.shots.push({ kind: 'bolt', x: hx, y: hy, vx: ax * spell.speed, vy: ay * spell.speed,
         r: spell.size, pierce: spell.pierce || 0, explode: (spell.explode || 0) * areaMul, hit: new Set(), life: 1.8, color,
-        sprite: spell.element === 'wind' ? 'windFly' : null, cutBullets: !!spell.cutBullets, ...src });
+        sprite: spell.element === 'wind' ? 'windFly' : spell.element === 'fire' ? 'fireball' : spell.element === 'water' ? 'waterball' : null, born: G.time,
+        fxScale: spell.fxScale || 1,   // 그림 크기 배율 (맞는 범위는 그대로)
+        cutBullets: !!spell.cutBullets, ...src });
       break;
     case 'blast': {
       const t = targetPoint(spell.dist);
@@ -266,7 +268,8 @@ function castEffect(G, spell, power, opts = {}) {
     case 'zone': {
       const t = spell.dist === 0 ? { x: p.x, y: p.y } : targetPoint(spell.dist);
       G.shots.push({ kind: 'zone', x: t.x, y: t.y, r: spell.radius * areaMul, life: spell.life, max: spell.life, tick: spell.tick, timer: 0,
-        pull: spell.pull || 0, push: spell.push || 0, follow: spell.dist === 0, slowBullets: !!spell.slowBullets, color, ...src });
+        pull: spell.pull || 0, push: spell.push || 0, follow: spell.dist === 0, slowBullets: !!spell.slowBullets, color,
+        sprite: spell.element === 'water' ? 'waterZone' : null, ...src });
       break;
     }
     case 'strike': {
@@ -361,6 +364,7 @@ function updateShots(G, dt) {
           if (e.dead || s.hit.has(e)) continue;
           if (Math.hypot(e.x - s.x, e.y - s.y) > s.r + e.r) continue;
           s.hit.add(e);
+          if (isBallSprite(s) && (s.explode || s.pierce <= 0)) fireballFade(G, s);
           if (s.explode) {
             hitCircle(G, s.x, s.y, s.explode, s);
             if (!playAnim(G, 'fireBomb', s.x, s.y - 26, { scale: s.explode * 2 / 58, startFrame: 7 })) FX.ring(G, s.x, s.y, s.explode, s.color);
@@ -374,6 +378,7 @@ function updateShots(G, dt) {
           break;
         }
         if (s.life <= 0 || !inRoom(s.x, s.y, 10)) {
+          if (isBallSprite(s) && !s.dead) fireballFade(G, s);
           if (s.explode && !s.dead) { hitCircle(G, s.x, s.y, s.explode, s); FX.ring(G, s.x, s.y, s.explode, s.color); }
           s.dead = true;
         }
@@ -501,7 +506,10 @@ function drawFloorShots(ctx, G) {
   }
   for (const s of G.shots) {
     ctx.save();
-    if (s.kind === 'zone') {
+    if (s.kind === 'zone' && s.sprite && Sprites.ready(s.sprite)) {
+      // 그림 장판: 링 너비(시트 속 약 350px)가 장판 지름의 1.15배가 되도록
+      Sprites.drawFrame(ctx, s.sprite, zoneFrame(s), s.x, s.y, { scale: s.r * 2.3 / 350 });
+    } else if (s.kind === 'zone') {
       ctx.translate(s.x, s.y);
       ctx.scale(1, 0.8);
       ctx.rotate(G.time * 2);
@@ -541,6 +549,31 @@ function drawFloorShots(ctx, G) {
   }
 }
 
+// ---------- 물 장판 그림: 몇 번째 프레임? ----------
+//  처음 0~3 (솟아오르기, 1초에 12장) → 4~11 반복 (1초에 10장) → 끝나기 0.4초 전부터 12~15 (흩어지기)
+function zoneFrame(s) {
+  const age = s.max - s.life, OUT = 0.4;
+  if (s.life < OUT) return 12 + Math.min(3, Math.floor((OUT - s.life) / (OUT / 4)));
+  if (age < 4 / 12) return Math.floor(age * 12);
+  return 4 + Math.floor((age - 4 / 12) * 10) % 8;
+}
+
+// ---------- 불·물 투사체 그림 (8프레임 시트: 0~2 생겨나기 · 3~6 날아가기 반복 · 7 맞을 때) ----------
+// ballPx: 시트 속 불덩이/물덩이 머리 크기(px). 이 크기가 투사체 크기(r)의 2.6배가 되도록 줄인다.
+const BALL_SPRITES = { fireball: { ballPx: 230 }, waterball: { ballPx: 150 } };
+function isBallSprite(s) { return !!BALL_SPRITES[s.sprite]; }
+// fxScale: 마법마다 그림만 키우는 배율 (data.js 의 fxScale, 예: 불씨 1.5)
+function fireballScale(s) { return s.r * 2.6 / BALL_SPRITES[s.sprite].ballPx * (s.fxScale || 1); }
+// 몇 번째 프레임? 처음 0→1→2 한 번(생겨나기), 그다음 3~6 반복(날아가기)
+function fireballFrame(G, s) {
+  const i = Math.floor((G.time - (s.born || 0)) * SHEETS[s.sprite].fps);
+  return i < 3 ? i : 3 + (i - 3) % 4;
+}
+// 맞거나 사라질 때: 7번 프레임을 잠깐 보여 준다
+function fireballFade(G, s) {
+  playAnim(G, s.sprite, s.x, s.y - 26, { scale: fireballScale(s), rot: Math.atan2(s.vy, s.vx), startFrame: 7, fps: 8 });
+}
+
 // ---------- 그리기: 떠 있는 마법 (투사체) ----------
 function drawAirShots(ctx, G) {
   for (const s of G.shots) {
@@ -549,7 +582,9 @@ function drawAirShots(ctx, G) {
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
     ctx.beginPath(); ctx.ellipse(s.x, s.y + 2, s.r * 0.9, s.r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
-    if (s.sprite && Sprites.ready(s.sprite)) {
+    if (isBallSprite(s) && Sprites.ready(s.sprite)) {
+      Sprites.drawFrame(ctx, s.sprite, fireballFrame(G, s), s.x, s.y - z, { scale: fireballScale(s), rot: Math.atan2(s.vy, s.vx) });
+    } else if (s.sprite && Sprites.ready(s.sprite)) {
       const sh = SHEETS[s.sprite];
       const frame = Math.floor(G.time * sh.fps) % sh.frames;
       Sprites.drawFrame(ctx, s.sprite, frame, s.x, s.y - z, { scale: 1 + s.r / 10, rot: Math.atan2(s.vy, s.vx) });

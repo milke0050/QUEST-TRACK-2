@@ -44,3 +44,49 @@ const Sound = {
   boom()    { this.beep(80, 0.3, 'sawtooth', 0.08, -40); },
   levelUp() { [660, 880, 1100].forEach((f, i) => this.later(i * 80, () => this.beep(f, 0.1, 'triangle', 0.06))); },
 };
+
+/* =========================================================
+ * Music — 타이틀(인트로) 배경음악 (assets/audio/title-bgm.mp3 : The Ancient Gate)
+ * 브라우저는 사용자가 클릭·키를 누르기 전엔 소리를 막아서, 막히면 첫 입력 때 틀어 준다.
+ * ========================================================= */
+const Music = {
+  VOLUME: 0.5,
+  el: null,
+  want: false,      // 지금 음악이 나와야 하는 화면인지
+  fadeTimer: null,
+
+  playTitle() {
+    if (!this.el) {
+      this.el = new Audio('assets/audio/title-bgm.mp3');
+      this.el.loop = true;
+    }
+    this.want = true;
+    clearInterval(this.fadeTimer);
+    this.el.volume = this.VOLUME;
+    if (!this.el.paused) return;
+    this.el.play().catch(() => {
+      // 자동 재생이 막힘 → 첫 클릭/키 입력 때 다시 시도
+      const retry = () => {
+        window.removeEventListener('pointerdown', retry);
+        window.removeEventListener('keydown', retry);
+        if (this.want && this.el.paused) this.el.play().catch(() => {});
+      };
+      window.addEventListener('pointerdown', retry);
+      window.addEventListener('keydown', retry);
+    });
+  },
+
+  // 게임이 시작되면 0.6초 동안 서서히 줄이고 멈춘다
+  stop() {
+    this.want = false;
+    if (!this.el || this.el.paused) return;
+    clearInterval(this.fadeTimer);
+    this.fadeTimer = setInterval(() => {
+      this.el.volume = Math.max(0, this.el.volume - this.VOLUME / 12);
+      if (this.el.volume <= 0) {
+        clearInterval(this.fadeTimer);
+        this.el.pause(); this.el.currentTime = 0; this.el.volume = this.VOLUME;
+      }
+    }, 50);
+  },
+};

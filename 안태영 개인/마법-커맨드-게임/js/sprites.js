@@ -19,6 +19,14 @@ const SHEETS = {
   spark:       { src: 'assets/images/lightning-spark_explode.png',  fw: 104, fh: 220, frames: 20, fps: 24, loop: false }, // 하늘색 전기 스파크
   strike:      { src: 'assets/images/lightning-strike_strike.png',  fw: 64,  fh: 128, frames: 10, fps: 10, loop: true },  // 번개 내려치기
   fireBomb:    { src: 'assets/images/fire-bomb_explode.png',        fw: 64,  fh: 64,  frames: 14, fps: 18, loop: false }, // 불꽃 폭탄 (0~6 모이기, 7~13 폭발)
+  // 불 투사체 (사용자 제공 4×2 시트를 배경만 투명하게 → 가로 8프레임. 원본: assets/reference/fireball-sheet-original.png)
+  //  0~2 생겨나기 · 3~6 날아가기(반복) · 7 흩어지기.  px,py = 불덩이 심지 위치(회전·위치 기준점)
+  fireball:    { src: 'assets/images/fireball_fly.png',             fw: 353, fh: 274, frames: 8,  fps: 14, loop: true, px: 258, py: 143 },
+  // 물 투사체 (사용자 제공 4×2 시트, 같은 방식. 흰 배경만 빼고 둘레 빛 번짐은 반투명으로 남김. 원본: assets/reference/waterball-sheet-original.png)
+  waterball:   { src: 'assets/images/waterball_fly.png',            fw: 406, fh: 263, frames: 8,  fps: 14, loop: true, px: 318, py: 132 },
+  // 물 장판(ZONE) (사용자 제공 4×4 시트 → 가로 16프레임. 원본: assets/reference/water-zone-sheet-original.png)
+  //  0~3 솟아오르기 · 4~11 소용돌이(반복) · 12~15 흩어지기.  px,py = 링 가운데
+  waterZone:   { src: 'assets/images/water_zone.png',               fw: 359, fh: 244, frames: 16, fps: 10, loop: true, px: 180, py: 128 },
 };
 
 const Sprites = {
@@ -44,10 +52,11 @@ const Sprites = {
     ctx.translate(x, y);
     if (opt.rot) ctx.rotate(opt.rot);
     ctx.scale((opt.flip || 1) * scale, scale);
-    const dy = opt.anchor === 'bottom' ? -s.fh : -s.fh / 2;
+    const dy = s.py !== undefined ? -s.py : opt.anchor === 'bottom' ? -s.fh : -s.fh / 2;
+    const dx = s.px !== undefined ? -s.px : -s.fw / 2;     // 시트에 기준점(px,py)이 있으면 그 점을 (x,y)에
     const cols = s.cols || s.frames;
     const sx = (frame % cols) * s.fw, sy = Math.floor(frame / cols) * s.fh;
-    ctx.drawImage(s.img, sx, sy, s.fw, s.fh, -s.fw / 2, dy, s.fw, s.fh);
+    ctx.drawImage(s.img, sx, sy, s.fw, s.fh, dx, dy, s.fw, s.fh);
     ctx.restore();
   },
 };

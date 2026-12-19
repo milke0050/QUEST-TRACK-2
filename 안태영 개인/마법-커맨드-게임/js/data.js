@@ -63,7 +63,7 @@ const RARITIES = {
  * --------------------------------------------------------- */
 const SPELLS = [
   // ---- 불: 지속 피해·폭발·화상·확산 ----
-  { id:'ember',      name:'불씨',      element:'fire', rarity:'common',    cmd:[2],           shape:'bolt',  dmg:10, speed:620, size:10, status:{ burn:1.5 }, desc:'작은 불꽃. 화상 +1.5.' },
+  { id:'ember',      name:'불씨',      element:'fire', rarity:'common',    cmd:[2],           shape:'bolt',  dmg:10, speed:620, size:10, fxScale:1.5, status:{ burn:1.5 }, desc:'작은 불꽃. 화상 +1.5.' },
   { id:'fireball',   name:'화염구',    element:'fire', rarity:'uncommon',  cmd:[2,6],         shape:'bolt',  dmg:14, speed:520, size:18, explode:80, status:{ burn:2 }, desc:'닿으면 폭발하는 불덩이. 화상 +2.' },
   { id:'flamepillar',name:'화염 기둥', element:'fire', rarity:'rare',      cmd:[6,2,6],       shape:'blast', dmg:18, dist:240, radius:80, delay:0.25, status:{ burn:3 }, desc:'적 발밑에서 불기둥이 솟는다. 화상 +3.' },
   { id:'inferno',    name:'폭염진',    element:'fire', rarity:'epic',      cmd:[4,2,6,2,6],   shape:'zone',  dmg:7,  dist:220, radius:130, life:3, tick:0.3, status:{ burn:1 }, desc:'불타는 마법진 3초. 밟은 적의 화상이 계속 쌓인다.' },

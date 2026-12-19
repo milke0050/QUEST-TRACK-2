@@ -37,6 +37,7 @@ function goTitle() {
 }
 
 function startRun() {
+  Music.stop();
   Practice.close();
   Overlay.hide();
   G = newGame('run');
@@ -55,6 +56,7 @@ function startRun() {
 }
 
 function startPractice() {
+  Music.stop();
   Overlay.hide();
   G = newGame('practice');
   G.room = { type: 'start', props: [], pickups: [], decor: [], doors: {}, cleared: true };
