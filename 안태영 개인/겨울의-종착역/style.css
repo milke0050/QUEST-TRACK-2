@@ -1,0 +1,156 @@
+/* 4단계 흑백 팔레트 */
+:root {
+  --k: #000000;
+  --d: #444444;
+  --l: #AAAAAA;
+  --w: #FFFFFF;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%;
+  background: var(--k); color: var(--w);
+  font-family: 'Galmuri11', 'Galmuri9', monospace;
+  overflow: hidden;
+  user-select: none; -webkit-user-select: none;
+}
+body { display: flex; align-items: center; justify-content: center; }
+
+#stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: var(--k);
+  overflow: hidden;
+  font-size: 16px; /* game.js 가 화면 크기에 맞춰 바꿔요 */
+}
+#game {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  image-rendering: pixelated;
+  cursor: default;
+}
+button {
+  font: inherit; color: var(--w); background: var(--k);
+  border: 0.12em solid var(--l); cursor: pointer;
+}
+button:hover { background: var(--d); }
+
+#hud {
+  position: absolute; left: 1em; top: 0.8em;
+  font-size: 1.1em; letter-spacing: 0.1em;
+  text-shadow: 0 0 0.3em #000, 0 0 0.3em #000;
+  pointer-events: none;
+}
+#clock::before { content: '◷ '; color: var(--l); }
+#loop { margin-left: 1em; color: var(--l); }
+#topbtns { position: absolute; right: 0.8em; top: 0.7em; display: flex; gap: 0.5em; }
+#topbtns button { font-size: 0.8em; padding: 0.3em 0.7em; opacity: 0.75; }
+#topbtns button:hover { opacity: 1; }
+
+.nav {
+  position: absolute; font-size: 2em; width: 1.6em; height: 2.4em;
+  background: rgba(0,0,0,0.45); border: 0.06em solid var(--d); opacity: 0.7;
+}
+.nav:hover { opacity: 1; background: rgba(68,68,68,0.7); }
+#navL { left: 0.3em; top: 40%; }
+#navR { right: 0.3em; top: 40%; }
+#navD { left: 50%; bottom: 3.6em; transform: translateX(-50%); width: 2.4em; height: 1.4em; }
+
+#hover {
+  position: absolute; pointer-events: none;
+  font-size: 0.85em; padding: 0.2em 0.5em;
+  background: rgba(0,0,0,0.75); border: 0.08em solid var(--l);
+  white-space: nowrap; display: none;
+}
+
+#msg {
+  position: absolute; left: 50%; bottom: 6.6em; transform: translateX(-50%);
+  width: 70%; padding: 0.7em 1em;
+  background: rgba(0,0,0,0.82); border: 0.12em solid var(--w);
+  outline: 0.12em solid var(--k);
+  font-size: 1.05em; line-height: 1.55; text-align: center;
+  display: none; pointer-events: none;
+}
+
+#inv {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 5.6em;
+  display: flex; justify-content: center; align-items: center; gap: 0.7em;
+  background: linear-gradient(to top, rgba(0,0,0,0.95), rgba(0,0,0,0.6));
+  border-top: 0.1em solid var(--d);
+}
+.slot {
+  position: relative; width: 4.4em; height: 4.4em; padding: 0.2em;
+  border: 0.12em solid var(--d); background: #111;
+  display: flex; align-items: center; justify-content: center;
+}
+.slot canvas { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.slot.has { border-color: var(--l); cursor: pointer; }
+.slot.has:hover { border-color: var(--w); background: #222; }
+.slot.sel { border-color: var(--w); box-shadow: 0 0 0 0.15em var(--k), 0 0 0 0.3em var(--w); background: var(--d); }
+.slot .key { position: absolute; left: 0.2em; top: 0.05em; font-size: 0.65em; color: var(--l); }
+
+#popup {
+  position: absolute; inset: 0; background: rgba(0,0,0,0.7);
+  display: flex; align-items: center; justify-content: center;
+}
+#popup[hidden] { display: none; }
+.card {
+  width: 62%; max-height: 80%; overflow: auto;
+  background: var(--k); border: 0.15em solid var(--w);
+  padding: 1.2em 1.5em; line-height: 1.6;
+}
+.card h2 { margin: 0 0 0.6em; font-size: 1.3em; }
+.card .close { margin-top: 1em; padding: 0.3em 1em; }
+.card ul { margin: 0; padding-left: 1.2em; }
+.card li { margin: 0.3em 0; }
+.card .muted { color: var(--l); }
+.ticket-wrap { display: flex; gap: 1.2em; align-items: center; }
+.ticket-wrap canvas { width: 40%; image-rendering: pixelated; }
+.stamps { display: flex; gap: 0.6em; margin-top: 0.6em; }
+.stamp {
+  width: 5.5em; height: 5.5em; border-radius: 50%;
+  border: 0.15em dashed var(--d); color: var(--d);
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 0.75em; line-height: 1.3;
+}
+.stamp.on { border: 0.2em double var(--w); color: var(--w); transform: rotate(-12deg); }
+.stamp.pop { animation: pop 0.5s ease-out; }
+@keyframes pop {
+  0% { transform: scale(2.2) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(0.9) rotate(-12deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-12deg); }
+}
+
+#title {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.1), rgba(0,0,0,0.75));
+}
+#title[hidden] { display: none; }
+#title h1 {
+  margin: 0 0 1.2em; font-size: 3em; text-align: center; line-height: 1.2;
+  text-shadow: 0.08em 0.08em 0 var(--k), 0 0 0.6em var(--k);
+}
+#title h1 small { font-size: 0.5em; color: var(--l); letter-spacing: 0.4em; }
+#title .menu { display: flex; flex-direction: column; gap: 0.6em; }
+#title .menu button { font-size: 1.2em; padding: 0.4em 2em; background: rgba(0,0,0,0.7); }
+#title .help { position: absolute; bottom: 1.2em; font-size: 0.8em; color: var(--l); text-shadow: 0 0 0.3em #000; }
+
+#loading {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--k); font-size: 1.2em; text-align: center; white-space: pre-line;
+}
+.hide { display: none !important; }
+
+/* 감시 컷신 동안 화면 UI 숨기기 */
+#stage.cut #hud, #stage.cut .nav, #stage.cut #inv, #stage.cut #topbtns, #stage.cut #msg { visibility: hidden; }
+
+/* 프롤로그 컷신 */
+#btnSkip { position: absolute; right: 0.8em; top: 0.7em; font-size: 0.8em; padding: 0.3em 0.8em; opacity: 0.7; display: none; }
+#btnSkip:hover { opacity: 1; }
+#stage.story #btnSkip { display: block; }
+#stage.story #hud, #stage.story .nav, #stage.story #inv, #stage.story #topbtns { visibility: hidden; }
+#stage.story #msg { bottom: 2.4em; cursor: pointer; }
+#stage.story #game { cursor: pointer; }
+#msg b { color: var(--l); margin-right: 0.3em; }
+#msg .next { color: var(--l); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }

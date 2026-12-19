@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>겨울의 종착역, 0번 선로</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.39.3/dist/galmuri.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1672" height="941"></canvas>
+
+  <div id="hud"><span id="clock">16:44</span><span id="loop"></span></div>
+  <div id="topbtns">
+    <button id="btnSound" title="소리 켜기/끄기">♪ 소리</button>
+    <button id="btnMenu" title="처음 화면으로">처음 화면</button>
+  </div>
+
+  <button class="nav" id="navL" title="왼쪽으로 돌아보기 (←)">◀</button>
+  <button class="nav" id="navR" title="오른쪽으로 돌아보기 (→)">▶</button>
+  <button class="nav" id="navD" title="뒤로 (↓)">▼</button>
+
+  <div id="hover"></div>
+  <div id="msg"></div>
+  <div id="inv"></div>
+
+  <button id="btnSkip" title="이야기 건너뛰기 (Esc)">건너뛰기 ▶▶</button>
+
+  <div id="popup" hidden><div class="card" id="popupCard"></div></div>
+
+  <div id="title" hidden>
+    <h1>겨울의 종착역<br><small>0번 선로</small></h1>
+    <div class="menu">
+      <button id="btnNew">새로 시작</button>
+      <button id="btnLoad">이어하기</button>
+    </div>
+    <p class="help">클릭(터치)으로 조사 · ←/→ 로 돌아보기 · 아이템을 고른 뒤 물건을 클릭해 사용</p>
+  </div>
+
+  <div id="loading">불러오는 중…</div>
+</div>
+
+<!-- 순서가 중요해요: 앞 파일의 내용을 뒤 파일이 씁니다 -->
+<script src="js/audio.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/game.js"></script>
+<script src="js/story.js"></script>
+</body>
+</html>
