@@ -471,6 +471,17 @@ function drawEnemy(G, e) {
       break;
     }
     case 'bat': {
+      // 박쥐 시트(24×17, 날기 3프레임 12fps)를 3배로 키워 그린다. 맞으면 하얗게, 얼면 푸르게
+      if (Sprites.ready('bat')) {
+        const s = SHEETS.bat;
+        if (e.flapPhase === undefined) e.flapPhase = Math.random() * s.frames;   // 박쥐마다 날갯짓 박자를 조금씩 다르게
+        const frame = Math.floor(G.time * s.fps + e.flapPhase) % s.frames;
+        ctx.filter = e.flash > 0 ? 'brightness(3)' : e.status.freeze > 0 ? 'grayscale(0.5) brightness(1.4) hue-rotate(150deg)' : 'none';
+        Sprites.drawFrame(ctx, 'bat', frame, x, by - r, { scale: 3, flip: -dir });
+        ctx.filter = 'none';
+        break;
+      }
+      // 그림을 아직 못 불러왔으면 예전 도형으로
       const flap = Math.sin(G.time * 18) * 10;
       ctx.beginPath(); ctx.ellipse(x, by - r, r * 0.75, r * 0.7, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * 8, by - r - 4); ctx.lineTo(x + s * 30, by - r - 10 - flap); ctx.lineTo(x + s * 22, by - r + 4); ctx.lineTo(x + s * 10, by - r + 6); ctx.closePath(); ctx.fill(); ctx.stroke(); }

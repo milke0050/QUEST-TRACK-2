@@ -49,12 +49,13 @@ const Sound = {
  * Music — 배경음악
  *  title : 타이틀(인트로)·능력 선택 화면  (assets/audio/title-bgm.mp3 : The Ancient Gate)
  *  boss  : 밴시 보스전                    (assets/audio/boss-bgm.mp3  : Crypt Annihilation)
+ *  shop  : 고블린 상점 화면               (assets/audio/shop-bgm.mp3  : Goblin Market Menu)
  * 한 번에 한 곡만. 다른 곡을 틀면 앞 곡은 서서히 꺼진다.
  * 브라우저는 사용자가 클릭·키를 누르기 전엔 소리를 막아서, 막히면 첫 입력 때 틀어 준다.
  * ========================================================= */
 const Music = {
   VOLUME: 0.5,
-  TRACKS: { title: 'assets/audio/title-bgm.mp3', boss: 'assets/audio/boss-bgm.mp3' },
+  TRACKS: { title: 'assets/audio/title-bgm.mp3', boss: 'assets/audio/boss-bgm.mp3', shop: 'assets/audio/shop-bgm.mp3' },
   els: {},
   current: null,    // 지금 나와야 하는 곡 이름 (없으면 null)
   fades: {},

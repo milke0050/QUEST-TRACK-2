@@ -13,6 +13,7 @@ const PIXEL_FONT = "'Galmuri11', 'Galmuri9', 'Malgun Gothic', 'Apple SD Gothic N
 
 // 에셋: Torch Drop (CC0, 출처 표기 필요 없음) + 밴시 시트(사용자 제공, 4×4 격자)
 const SHEETS = {
+  bat:         { src: 'assets/images/bat_fly.png',                  fw: 24,  fh: 17,  frames: 3,  fps: 12, loop: true },  // 박쥐 날기 (Torch Drop)
   banshee:     { src: 'assets/images/banshee.png',                  fw: 214, fh: 213, frames: 16, cols: 4, fps: 6,  loop: true },  // 밴시 (4×4)
   windFly:     { src: 'assets/images/wind_fly.png',                 fw: 48,  fh: 35,  frames: 5,  fps: 12, loop: true },  // 바람 칼날 날기
   windExplode: { src: 'assets/images/wind_explode.png',             fw: 48,  fh: 35,  frames: 5,  fps: 14, loop: false }, // 바람 칼날 터짐

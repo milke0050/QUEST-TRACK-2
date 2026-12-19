@@ -143,8 +143,7 @@ body, button, #overlay { font-family: 'Galmuri11', 'Malgun Gothic', 'Apple SD Go
 /* ---------- 상점 화면 (shop.js) ---------- */
 #overlay.shop-mode { padding: 0; background: #0b0910; justify-content: flex-start; overflow: hidden; container-type: size; }
 .shop-scene { position: relative; width: 100%; flex: none; background: #0b0910 no-repeat 0 0 / 100% 100%; overflow: hidden; }
-/* 횃불: 불꽃 부분을 배경에서 잘라 와 겹쳐 놓고 길이·밝기를 흔든다 + 둘레 불빛 */
-.shop-flame { position: absolute; z-index: 1; background-repeat: no-repeat; transform-origin: 50% 90%; pointer-events: none; }
+/* 횃불: 둘레 불빛만 깜빡인다 (벽 그림은 그대로) */
 .shop-glow {
   position: absolute; z-index: 1; width: 16%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none;
   background: radial-gradient(closest-side, rgba(255, 170, 70, .28), rgba(255, 130, 40, .1) 55%, rgba(255, 120, 30, 0));

@@ -7,16 +7,20 @@
  *   - shop_bg.jpg     : 0번 칸 한 장을 고정 배경으로 (계산대·벽·횃불이 흔들리지 않게)      [A]
  *   - shop_goblin.png : 4칸에서 고블린만 오려 낸 4프레임. 고블린이 앉은 나무상자를 기준으로
  *                       위치를 맞춰서 몸통은 가만히 있고 팔·얼굴만 움직인다              [B]
+ *   - shop_goblin_parts.png : 위 그림에서 배경과 같은 부분(벽)을 투명하게 지운 것 — 화면에는 이걸 쓴다.
+ *                       프레임이 바뀌어도 벽은 배경 그림 그대로라서 일렁이지 않는다
  *   두 그림 모두 가로 1600px 기준으로 부드럽게 키우고 윤곽을 선명하게 했다.
  *  움직임
  *   - 프레임은 겹치지 않고 딱 끊어 바꾸고, 가까운 자세끼리 잇는다                       [C]
- *   - 숨쉬기 · 눈 깜빡임 · 횃불 흔들림 · 떠다니는 먼지 (코드로 만든 작은 움직임)         [D]
+ *   - 눈 깜빡임 · 횃불 불빛 깜빡임 · 떠다니는 먼지 (코드로 만든 작은 움직임)             [D]
  *
  *  조작: ← → (또는 1~5, 마우스) 고르기 · F / Enter 구매 · Esc 나가기 (들어온 방으로 돌아감)
  * ========================================================= */
 const SHOP_SCENE = {
   bg: 'assets/images/shop_bg.jpg',
-  goblin: 'assets/images/shop_goblin.png',
+  // 배경 그림에 이미 앉은 고블린(0번 자세)이 그려져 있어서, 0번 프레임은 비어 있고
+  // 1~3번 프레임은 배경과 달라진 부분(팔·얼굴 등)만 남기고 벽은 투명하게 지웠다
+  goblin: 'assets/images/shop_goblin_parts.png',
   fw: 687, fh: 247,                            // 원래 그림 크기 — 아래 좌표는 모두 이 크기 기준
   gob: [45, 16, 217, 231],                     // 고블린 그림이 놓일 자리 (x, y, 너비, 높이)
   frames: 4,
@@ -55,6 +59,7 @@ const Shop = {
     this.sel = 0; this.seqI = 0; this.seqT = 0; this.reaction = null; this.shown = -1;
     this.time = 0; this.blinkIn = 1.5 + Math.random() * 2; this.blinkT = 0;
     this.msg = '"어서 와, 마법사. 좋은 물건 많아."'; this.msgColor = '#b6f07a';
+    Music.play('shop');   // 상점 BGM (Goblin Market Menu)
     this.build();
     this.render();
     this.tick(0);
@@ -64,11 +69,9 @@ const Shop = {
   build() {
     const S = SHOP_SCENE, P = (v, t) => this.pct(v, t);
     const [gx, gy, gw, gh] = S.gob;
+    // 횃불은 불빛(빛 번짐)만 겹쳐서 깜빡인다 — 배경 조각을 늘였다 줄이면 벽까지 일렁여서 쓰지 않는다
     const torches = S.torches.map(([x, y], i) => `
-      <div class="shop-glow" id="shopGlow${i}" style="left:${P(x, S.fw)};top:${P(y, S.fh)}"></div>
-      <div class="shop-flame" id="shopFlame${i}" style="left:${P(x - 11, S.fw)};top:${P(y - 24, S.fh)};width:${P(22, S.fw)};height:${P(40, S.fh)};
-        background-image:url('${S.bg}');background-size:${(S.fw / 22 * 100).toFixed(2)}% ${(S.fh / 40 * 100).toFixed(2)}%;
-        background-position:${((x - 11) / (S.fw - 22) * 100).toFixed(3)}% ${((y - 24) / (S.fh - 40) * 100).toFixed(3)}%"></div>`).join('');
+      <div class="shop-glow" id="shopGlow${i}" style="left:${P(x, S.fw)};top:${P(y, S.fh)}"></div>`).join('');
     Overlay.show(`
       <div class="shop-scene" id="shopScene" style="aspect-ratio:${S.fw}/${S.fh};background-image:url('${S.bg}')">
         ${torches}
@@ -168,10 +171,6 @@ const Shop = {
       });
     }
 
-    // [D] 숨쉬기: 3.2초에 한 번 몸이 아주 살짝 커졌다 작아짐 (아래 나무상자 기준)
-    const breath = Math.sin(this.time * Math.PI * 2 / 3.2);
-    gob.style.transform = `scaleY(${(1 + 0.008 * breath).toFixed(4)}) scaleX(${(1 + 0.003 * breath).toFixed(4)})`;
-
     // [D] 눈 깜빡임: 2~5초마다 0.13초 감기 (가끔 두 번 연달아)
     if (this.blinkT > 0) {
       this.blinkT -= dt;
@@ -182,15 +181,11 @@ const Shop = {
       this.blinkIn = Math.random() < 0.2 ? 0.25 : 2 + Math.random() * 3;
     }
 
-    // [D] 횃불: 0.07초마다 불꽃 길이·밝기와 불빛 세기를 조금씩 바꾼다
+    // [D] 횃불: 0.07초마다 불빛 세기를 조금씩 바꾼다 (벽 그림은 움직이지 않음)
     if ((this.flickerT -= dt) <= 0) {
       this.flickerT = 0.06 + Math.random() * 0.05;
       S.torches.forEach((_, i) => {
-        const fl = document.getElementById('shopFlame' + i), gl = document.getElementById('shopGlow' + i);
-        const k = Math.random();
-        fl.style.transform = `scaleY(${(1 + k * 0.14).toFixed(3)}) scaleX(${(1 + (Math.random() - 0.5) * 0.08).toFixed(3)}) skewX(${((Math.random() - 0.5) * 6).toFixed(1)}deg)`;
-        fl.style.filter = `brightness(${(1 + k * 0.25).toFixed(2)})`;
-        gl.style.opacity = (0.55 + k * 0.45).toFixed(2);
+        document.getElementById('shopGlow' + i).style.opacity = (0.55 + Math.random() * 0.45).toFixed(2);
       });
     }
 
@@ -233,6 +228,7 @@ const Shop = {
   leave() {
     if (!G || G.state !== 'shop') return;
     Overlay.hide();
+    Music.stop();         // 상점을 나가면 상점 BGM 을 서서히 끈다
     G.state = 'play';
     const back = G.shopFrom && neighborRoom(G, G.room, G.shopFrom);
     if (back) enterRoom(G, back, OPP[G.shopFrom]);
