@@ -846,20 +846,55 @@ function drawTitleBackground(t) {
  * ========================================================= */
 const overlayEl = document.getElementById('overlay');
 const Overlay = {
-  show(html) { overlayEl.innerHTML = html; overlayEl.hidden = false; },
-  hide() { overlayEl.hidden = true; overlayEl.innerHTML = ''; },
+  show(html) { overlayEl.className = ''; overlayEl.innerHTML = html; overlayEl.hidden = false; },
+  hide() { overlayEl.hidden = true; overlayEl.className = ''; overlayEl.innerHTML = ''; },
 
+  // 타이틀: 그림(assets/images/title.png)을 그대로 깔고, 그림 속 버튼 칸 위에 투명 버튼을 겹친다.
+  // 시작하기·종료 = 그림 글자 그대로 / 가운데 두 칸(그림의 "설정"·"도전 기록")은 글자만 덮어서 바꾼다.
+  // 빛나는 칸(커서)은 고른 버튼으로 미끄러져 움직인다. 시작하기를 떠나면 그림 속 빛나는 칸은 평범한 칸으로 덮는다.
+  titleSel: 0,
   title() {
-    const meta = loadMeta();
+    // 그림 속 버튼 칸 위치 (그림 1672×941 픽셀 기준)
+    const IW = 1672, IH = 941;
+    const box = (x, y, w, h) => `left:${x / IW * 100}%;top:${y / IH * 100}%;width:${w / IW * 100}%;height:${h / IH * 100}%`;
+    this.titleBoxes = [[1155, 535, 340, 83], [1162, 630, 328, 62], [1162, 702, 328, 62], [1162, 774, 328, 62]];
+    const b = this.titleBoxes;
     this.show(`
-      <h1>영창술사</h1>
-      <p class="sub">커맨드를 입력해 마법을 쓰는 2D 액션 로그라이크 · v0.2</p>
-      <div class="btns">
-        <button onclick="Overlay.traits()">모험 시작</button>
-        <button onclick="startPractice()">커맨드 연습장</button>
-        <button onclick="Overlay.help()">조작법</button>
-      </div>
-      <p class="small">영혼 결정 ${meta.shards} · 밴시 처치 ${meta.bossWins}번 · 숙련도와 특성은 이 브라우저에 저장돼요.</p>`);
+      <div class="title-menu">
+        <img class="start-plain" src="assets/images/title-start-plain.png" alt="" style="${box(1106, 498, 438, 156)}">
+        <div class="title-cursor" style="${box(...b[0])}"><i class="arrow"></i></div>
+        <button class="hit" style="${box(...b[0])}" onclick="startRun()" aria-label="시작하기"></button>
+        <button class="hit slot" style="${box(...b[1])}" onclick="Overlay.traits()"><span>능력 선택</span></button>
+        <button class="hit slot" style="${box(...b[2])}" onclick="startPractice()"><span>커맨드 연습장</span></button>
+        <button class="hit" style="${box(...b[3])}" onclick="quitGame()" aria-label="종료"></button>
+      </div>`);
+    overlayEl.className = 'title-screen';
+    overlayEl.querySelectorAll('.hit').forEach((btn, i) => {
+      btn.addEventListener('mouseenter', () => this.selectTitle(i));
+      btn.addEventListener('focus', () => this.selectTitle(i));
+    });
+    this.titleSel = 0;
+    this.selectTitle(0, true);
+  },
+
+  selectTitle(i, instant) {
+    if (!overlayEl.classList.contains('title-screen')) return;
+    this.titleSel = i;
+    const cur = overlayEl.querySelector('.title-cursor');
+    const [x, y, w, h] = this.titleBoxes[i];
+    if (instant) cur.style.transition = 'none';
+    cur.style.left = x / 1672 * 100 + '%'; cur.style.top = y / 941 * 100 + '%';
+    cur.style.width = w / 1672 * 100 + '%'; cur.style.height = h / 941 * 100 + '%';
+    if (instant) { void cur.offsetWidth; cur.style.transition = ''; }
+    // 시작하기에 있을 때는 그림 속 원래 빛나는 칸을 그대로 보여 준다
+    overlayEl.querySelector('.title-menu').classList.toggle('on-start', i === 0);
+  },
+
+  quit() {
+    this.show(`
+      <h2 style="margin-top:220px">게임을 종료했어요</h2>
+      <p class="sub">이 탭을 닫으면 돼요. (브라우저가 막아서 탭을 직접 닫을 수는 없어요)</p>
+      <div class="btns"><button onclick="Overlay.title()">타이틀로 돌아가기</button></div>`);
   },
 
   help() {

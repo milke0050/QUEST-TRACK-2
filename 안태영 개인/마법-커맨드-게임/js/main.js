@@ -64,6 +64,20 @@ function startPractice() {
   Practice.open();
 }
 
+function quitGame() {
+  window.close();          // 스크립트로 연 창만 닫힌다. 안 닫히면 종료 화면을 보여 준다.
+  Overlay.quit();
+}
+
+// 타이틀 메뉴: ↑↓ 로 고르고 Enter 로 누르기
+function titleMenuNav() {
+  if (!overlayEl.classList.contains('title-screen')) return;
+  const dir = wasPressed('ArrowDown') || wasPressed('KeyS') ? 1 : wasPressed('ArrowUp') || wasPressed('KeyW') ? -1 : 0;
+  if (!dir) return;
+  const btns = [...overlayEl.querySelectorAll('.hit')];
+  btns[(Overlay.titleSel + dir + btns.length) % btns.length].focus();   // focus 되면 빛나는 칸이 따라간다
+}
+
 function resumeGame() {
   if (G && G.state === 'pause') { G.state = 'play'; Overlay.hide(); }
 }
@@ -156,6 +170,7 @@ function frame(ts) {
     } else {
       titleTime += dt;
       drawTitleBackground(titleTime);
+      titleMenuNav();
     }
   } catch (err) {
     // 오류가 나면 화면에 보여 줘서 원인을 찾기 쉽게

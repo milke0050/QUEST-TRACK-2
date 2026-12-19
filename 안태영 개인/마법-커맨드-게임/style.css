@@ -86,3 +86,56 @@ body, button, #overlay { font-family: 'Galmuri11', 'Malgun Gothic', 'Apple SD Go
 .node.can { border-color: var(--c); box-shadow: 0 0 10px var(--c); }
 .node.locked { opacity: 0.4; }
 .node small { color: #ffe08a; font-size: 11px; }
+
+/* ---------- 타이틀 화면: 그림 한 장 + 그림 속 버튼 위에 투명 버튼 ---------- */
+#overlay.title-screen {
+  padding: 0; overflow: hidden; container-type: size;
+  background: #070914 url('assets/images/title.png') center / 100% 100% no-repeat;
+}
+.title-menu { position: absolute; inset: 0; }
+.title-menu .hit {
+  position: absolute; z-index: 2;
+  padding: 0; margin: 0; background: transparent; border: 0; outline: none;
+}
+.title-menu .hit:hover { background: transparent; }
+
+/* 시작하기를 떠났을 때: 빛을 지운 조각 그림(title-start-plain.png)으로 덮기.
+   조각 속 "시작하기" 글씨는 원래 그림의 글씨 픽셀 그대로라 크기·글꼴이 바뀌지 않는다. */
+.start-plain {
+  position: absolute; z-index: 1; display: block; pointer-events: none;
+  opacity: 0; transition: opacity .2s;
+}
+.title-menu:not(.on-start) .start-plain { opacity: 1; }
+
+/* 움직이는 빛나는 칸 */
+.title-cursor {
+  position: absolute; z-index: 3; pointer-events: none; box-sizing: border-box;
+  border: .55cqh solid #b8e6ff; border-radius: .6cqh;
+  box-shadow: 0 0 .6cqh .3cqh #1f6bff, 0 0 2.4cqh #2a5cff, 0 0 4cqh #2a5cff, inset 0 0 1.4cqh #3d8bff;
+  transition: top .18s ease-out, height .18s ease-out, left .18s ease-out, width .18s ease-out;
+  animation: cursorGlow 1.2s ease-in-out infinite;
+}
+.title-cursor::before, .title-cursor::after {   /* 양옆 ◆ 장식 */
+  content: ''; position: absolute; top: 50%; width: 1.4cqh; height: 1.4cqh;
+  background: #c9f0ff; box-shadow: 0 0 1.2cqh #6fc8ff; transform: translateY(-50%) rotate(45deg);
+}
+.title-cursor::before { left: -2cqh; }
+.title-cursor::after { right: -2cqh; }
+.title-cursor .arrow {                            /* ▶ 화살표 */
+  position: absolute; left: 3.5%; top: 50%; transform: translateY(-50%);
+  border-style: solid; border-color: transparent transparent transparent #ffb43a;
+  border-width: 1.3cqh 0 1.3cqh 1.8cqh; filter: drop-shadow(0 0 .5cqh #ff9a1a);
+}
+.title-menu.on-start .title-cursor { opacity: 0; }   /* 시작하기에선 그림의 원래 빛나는 칸을 보여 줌 */
+@keyframes cursorGlow {
+  50% { border-color: #e2f6ff; box-shadow: 0 0 2.2cqh #5aa8ff, 0 0 4.5cqh #3a6cff, inset 0 0 1.8cqh #5aa8ff; }
+}
+/* 그림의 "설정"·"도전 기록" 글자만 버튼 안쪽 색으로 덮고 새 글자를 쓴다 (테두리는 그림 그대로) */
+.title-menu .slot span {
+  position: absolute; left: 4.9%; right: 4.9%; top: 17%; bottom: 15%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(#291b5d, #241657 55%, #1e1450);
+  color: #f1effa; font-size: 3.3cqh; font-weight: normal; letter-spacing: .1em;
+  text-shadow: 0 .25cqh 0 #120a33;
+}
+.title-menu .slot:hover span, .title-menu .slot:focus-visible span { background: linear-gradient(#3a2a80, #2f2075 55%, #281a68); color: #fff; }
