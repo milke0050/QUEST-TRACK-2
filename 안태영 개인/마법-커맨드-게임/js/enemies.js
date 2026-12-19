@@ -378,6 +378,7 @@ function onBossDefeated(G) {
   G.bossDeath = { x: b.x, y: b.y, t: 0 };
   G.run.bossKilled = true;
   G.victoryT = 2.5;
+  Music.stop(2);        // 보스를 쓰러뜨리면 보스 BGM 을 2초 동안 서서히 끈다
 }
 
 // ---------- 적의 공격 ----------

@@ -151,10 +151,13 @@ function enterRoom(G, room, fromDir) {
 
   if (room.type === 'boss' && !room.cleared) {
     spawnBoss(G);
+    Music.play('boss');   // 밴시 보스전 BGM
     G.banner = { text: '밴시의 성소', sub: '보호막의 속성을 읽고 상극 속성 · 복합 마법으로 깨라!', t: 3 };
   } else if (!room.cleared && room.wave) {
     queueWave(G, room);
     G.banner = { text: ROOM_TYPES[room.type].name, sub: room.type === 'elite' ? `정예 ${ENEMIES[room.eliteType].name}!` : '', t: 1.6 };
+  } else if (room.type === 'shop') {
+    Shop.open(G, fromDir);   // 상점방: 방 대신 고블린 상점 화면
   } else if (firstVisit && room.type !== 'start') {
     G.banner = { text: ROOM_TYPES[room.type].name, sub: { treasure: '상자를 열어 보상을 고르세요 (F)', shop: '물건 앞에서 F 로 구매', event: '제단 앞에서 F', rest: '모닥불 앞에서 F' }[room.type] || '', t: 2 };
   }
@@ -347,8 +350,10 @@ function makeChoices(G, { spells = 2, passives = 1, minRarity = null }) {
 
 /* ---------- 상점 ---------- */
 function makeShop(G, r) {
+  // 상점 그림의 상자가 5칸이라 물건도 5개
   const items = [spellOption(G, 'uncommon', []), passiveOption(G, []), activeOption(G),
-    { kind: 'heal', title: '❤ 체력 물약', desc: '체력 30 회복', color: '#ff9a9a', price: 8, apply: () => { G.player.hp = Math.min(G.player.maxHp, G.player.hp + 30); } }];
+    { kind: 'heal', icon: '❤', tag: '소모품', title: '❤ 체력 물약', desc: '체력 30 회복', color: '#ff9a9a', price: 8, apply: () => { G.player.hp = Math.min(G.player.maxHp, G.player.hp + 30); } },
+    { kind: 'point', icon: '✦', tag: '수련서', title: '✦ 스킬 포인트', desc: '이번 판에서 쓸 스킬 포인트 +1 (K 로 스킬 트리)', color: '#c9b8ff', price: 14, apply: () => { G.run.points++; } }];
   items.filter(Boolean).forEach((it, i, arr) => {
     r.props.push({ kind: 'shop', item: it, x: ROOM_CX + (i - (arr.length - 1) / 2) * 170, y: ROOM_CY });
   });

@@ -49,45 +49,139 @@ function keycap(x, y, w, h, text, color, lit) {
  * ========================================================= */
 const floorCache = {};
 function seeded(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+/* ---------------------------------------------------------
+ * 픽셀 그래픽 방 배경
+ *  320×180 작은 캔버스에 픽셀을 한 칸씩 찍고, 4배로 키운다 (흐림 없이 또렷하게)
+ *  색은 타이틀 그림처럼 보랏빛 던전 / 보스방은 붉은 보라
+ * --------------------------------------------------------- */
+const PX = 4;   // 픽셀 하나 = 화면 4px
+const ROOM_PALETTES = {
+  normal: {
+    wall: ['#1c1938', '#211d42', '#26224c'], mortar: '#0c0a1a', wallHi: '#363170', wallLo: '#14122b',
+    floor: ['#2a2750', '#2e2a57', '#322e5f'], floorLo: '#1b1936', floorHi: '#3e3a76', crack: '#16142c',
+    moss: ['#2c5638', '#3c7246', '#4f8f55'], speck: '#4a4688', rune: null,
+    banner: ['#4a2a78', '#5d3794', '#c9a84a'], ledge: '#3b367a',
+  },
+  boss: {
+    wall: ['#26112a', '#2d1432', '#34183a'], mortar: '#0f0610', wallHi: '#4e2350', wallLo: '#1a0b1c',
+    floor: ['#36182f', '#3d1c36', '#44203d'], floorLo: '#200d1d', floorHi: '#56284e', crack: '#1a0a17',
+    moss: ['#5a1f4f', '#7a2a6a', '#9a3a86'], speck: '#5e2c58', rune: '#ff4a6a',
+    banner: ['#6a1428', '#8a1c34', '#d0a040'], ledge: '#5a2656',
+  },
+};
+
 function buildRoomCanvas(seed, boss) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
+  const LW = W / PX, LH = H / PX;
+  const lo = document.createElement('canvas'); lo.width = LW; lo.height = LH;
+  const g = lo.getContext('2d');
   const R = seeded(seed * 9973 + 7);
-  // 벽 바탕
-  g.fillStyle = boss ? '#120c1a' : '#0f1117'; g.fillRect(0, 0, W, H);
-  // 벽돌
-  for (let y = 0; y < H; y += 24) for (let x = (y / 24) % 2 ? -24 : 0; x < W; x += 48) {
-    const v = 18 + Math.floor(R() * 10);
-    g.fillStyle = boss ? `rgb(${v + 10},${v - 2},${v + 16})` : `rgb(${v},${v + 2},${v + 8})`;
-    g.fillRect(x + 1, y + 1, 46, 22);
-  }
-  // 바닥 타일
-  const T = 48;
-  for (let y = ROOM.y0; y < ROOM.y1; y += T) for (let x = ROOM.x0; x < ROOM.x1; x += T) {
-    const v = 30 + Math.floor(R() * 12);
-    g.fillStyle = boss ? `rgb(${v + 4},${v - 4},${v + 10})` : `rgb(${v - 2},${v + 2},${v + 6})`;
-    g.fillRect(x, y, T, T);
-    g.fillStyle = 'rgba(255,255,255,0.04)'; g.fillRect(x + 2, y + 2, T - 4, 3);
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y + T - 2, T, 2); g.fillRect(x + T - 2, y, 2, T);
-    if (R() < 0.18) {   // 금
-      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x + R() * T, y + R() * T); g.lineTo(x + R() * T, y + R() * T); g.lineTo(x + R() * T, y + R() * T); g.stroke();
-    }
-    if (R() < 0.12) {   // 이끼
-      g.fillStyle = boss ? 'rgba(120,60,140,0.35)' : 'rgba(70,120,40,0.45)';
-      for (let k = 0; k < 6; k++) g.fillRect(x + R() * T, y + R() * T, 4 + R() * 6, 3 + R() * 4);
+  const P = boss ? ROOM_PALETTES.boss : ROOM_PALETTES.normal;
+  const pick = (arr) => arr[Math.floor(R() * arr.length)];
+  const dot = (x, y, col, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+  const rx0 = ROOM.x0 / PX, ry0 = ROOM.y0 / PX, rx1 = ROOM.x1 / PX, ry1 = ROOM.y1 / PX;   // 18,19 ~ 302,149
+
+  // ---------- 벽: 8×4 벽돌 (위 밝은 줄 · 아래 어두운 줄 · 가끔 깨진 모서리) ----------
+  dot(0, 0, P.mortar, LW, LH);
+  for (let y = 0, row = 0; y < LH; y += 5, row++) {
+    for (let x = row % 2 ? -4 : 0; x < LW; x += 9) {
+      dot(x, y, pick(P.wall), 8, 4);
+      dot(x, y, P.wallHi, 8, 1);
+      dot(x, y + 3, P.wallLo, 8, 1);
+      if (R() < 0.15) dot(x + Math.floor(R() * 7), y + 1 + Math.floor(R() * 2), P.wallLo);   // 패인 곳
+      if (R() < 0.08) dot(x + 7, y, P.mortar);                                                // 깨진 모서리
+      if (R() < 0.06) dot(x + Math.floor(R() * 6), y + 3, pick(P.moss), 2, 1);               // 벽 이끼
     }
   }
-  // 벽 안쪽 그림자
-  const sh = g.createLinearGradient(0, ROOM.y0, 0, ROOM.y0 + 40);
-  sh.addColorStop(0, 'rgba(0,0,0,0.55)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = sh; g.fillRect(ROOM.x0, ROOM.y0, ROOM.x1 - ROOM.x0, 40);
-  g.strokeStyle = '#07080c'; g.lineWidth = 6; g.strokeRect(ROOM.x0 - 3, ROOM.y0 - 3, ROOM.x1 - ROOM.x0 + 6, ROOM.y1 - ROOM.y0 + 6);
-  // 가장자리 어둡게
-  const vg = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 760);
-  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
-  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+
+  // ---------- 바닥: 12×12 타일 (화면 48px, 예전 타일 크기와 같음) ----------
+  const T = 12;
+  for (let ty = ry0; ty < ry1; ty += T) for (let tx = rx0; tx < rx1; tx += T) {
+    const w = Math.min(T, rx1 - tx), h = Math.min(T, ry1 - ty);
+    const base = pick(P.floor);
+    dot(tx, ty, base, w, h);
+    // 돌 결 (작은 점 몇 개)
+    for (let k = 0; k < 5; k++) dot(tx + 1 + Math.floor(R() * (w - 2)), ty + 1 + Math.floor(R() * (h - 2)), R() < 0.5 ? P.speck : P.floorLo);
+    // 테두리: 위·왼쪽 밝게, 아래·오른쪽 어둡게
+    dot(tx, ty, P.floorHi, w, 1); dot(tx, ty, P.floorHi, 1, h);
+    dot(tx, ty + h - 1, P.floorLo, w, 1); dot(tx + w - 1, ty, P.floorLo, 1, h);
+    // 금 (계단처럼 꺾인 픽셀 선)
+    if (R() < 0.22) {
+      let cx = tx + 2 + Math.floor(R() * (w - 4)), cy = ty + 2;
+      const len = 4 + Math.floor(R() * 6);
+      for (let k = 0; k < len && cy < ty + h - 1; k++) { dot(cx, cy, P.crack); if (R() < 0.5) cx += R() < 0.5 ? 1 : -1; else cy++; }
+    }
+    // 이끼 덩어리
+    if (R() < 0.14) {
+      const mx = tx + 1 + Math.floor(R() * (w - 5)), my = ty + 1 + Math.floor(R() * (h - 4));
+      for (let k = 0; k < 7; k++) dot(mx + Math.floor(R() * 4), my + Math.floor(R() * 3), pick(P.moss));
+    }
+    // 작은 돌멩이
+    if (R() < 0.1) { const sx = tx + 2 + Math.floor(R() * (w - 4)), sy = ty + 2 + Math.floor(R() * (h - 4)); dot(sx, sy, P.floorHi, 2, 1); dot(sx, sy + 1, P.floorLo, 2, 1); }
+    // 보스방: 붉은 룬 조각
+    if (P.rune && R() < 0.05) { const sx = tx + 3 + Math.floor(R() * (w - 6)), sy = ty + 3 + Math.floor(R() * (h - 6)); dot(sx, sy, P.rune, 3, 1); dot(sx + 1, sy - 1, P.rune, 1, 3); }
+  }
+
+  // ---------- 벽 위쪽 턱 + 바닥으로 떨어지는 그림자 (부드러운 그라데이션 대신 계단식 띠) ----------
+  dot(rx0 - 1, ry0 - 1, P.ledge, rx1 - rx0 + 2, 1);
+  [0.5, 0.35, 0.22, 0.12].forEach((a, i) => dot(rx0, ry0 + i, `rgba(0,0,0,${a})`, rx1 - rx0, 1));
+  dot(rx0, ry0, 'rgba(0,0,0,0.25)', 2, ry1 - ry0); dot(rx1 - 2, ry0, 'rgba(0,0,0,0.25)', 2, ry1 - ry0);
+
+  // ---------- 윗벽 장식: 깃발 · 횃불 (문 자리는 비움) ----------
+  const doorX = (rx0 + rx1) / 2;
+  const torches = [];   // 횃불 자리 (작은 캔버스 픽셀 단위)
+  const slots = [rx0 + 30, rx0 + 80, rx1 - 80, rx1 - 30];
+  slots.forEach((x, i) => {
+    x = Math.round(x);
+    if (Math.abs(x - doorX) < 24) return;
+    if (i % 3 === 0) {           // 횃불: 받침만 그려 두고, 불꽃은 매 프레임 drawTorchFlames 가 깜빡이게 그린다
+      dot(x - 1, ry0 - 9, '#5a4a3a', 3, 4); dot(x - 2, ry0 - 9, '#3a2e24', 5, 1);
+      torches.push({ x, y: ry0 - 10, seed: R() * 10 });
+    } else {                     // 깃발
+      const [b1, b2, gold] = P.banner;
+      dot(x - 4, ry0 - 17, '#2a2230', 9, 1);
+      dot(x - 3, ry0 - 16, b1, 7, 12); dot(x - 2, ry0 - 16, b2, 5, 11);
+      dot(x - 3, ry0 - 4, b1, 2, 1); dot(x + 2, ry0 - 4, b1, 2, 1); dot(x - 1, ry0 - 5, b2, 3, 1);
+      dot(x - 1, ry0 - 12, gold, 3, 1); dot(x, ry0 - 13, gold, 1, 3);   // 금색 문양
+    }
+  });
+
+  // ---------- 가장자리 어둡게 (4단계 계단식) ----------
+  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+    const dx = (x - LW / 2) / (LW / 2), dy = (y - LH / 2) / (LH / 2);
+    const d = Math.hypot(dx * 0.9, dy);
+    const step = d > 1.15 ? 0.45 : d > 1.0 ? 0.32 : d > 0.85 ? 0.2 : d > 0.7 ? 0.1 : 0;
+    if (step) dot(x, y, `rgba(0,0,0,${step})`);
+  }
+
+  // 4배로 키우기 (최근접 → 픽셀이 또렷하게)
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const big = c.getContext('2d');
+  big.imageSmoothingEnabled = false;
+  big.drawImage(lo, 0, 0, W, H);
+  c.torches = torches;
   return c;
+}
+
+// ---------- 횃불 불꽃 (매 프레임): 4가지 모양을 번갈아 + 불빛 세기가 흔들린다 ----------
+//  [dx, dy, 너비, 높이, 색] — 작은 픽셀 단위, (0,0) = 받침 바로 위 가운데
+const TORCH_FLAMES = [
+  [[-1, -3, 3, 3, '#ff7a1a'], [0, -5, 1, 2, '#ffb03a'], [0, -2, 1, 1, '#ffe68a']],
+  [[-1, -3, 3, 3, '#ff7a1a'], [-1, -4, 2, 1, '#ff9a2a'], [-1, -6, 1, 2, '#ffb03a'], [0, -2, 1, 1, '#ffe68a']],
+  [[-1, -2, 3, 2, '#ff7a1a'], [0, -4, 2, 2, '#ff9a2a'], [1, -5, 1, 1, '#ffb03a'], [0, -2, 1, 1, '#ffe68a']],
+  [[-1, -3, 3, 3, '#ff6a14'], [0, -4, 1, 1, '#ff9a2a'], [0, -6, 1, 2, '#ffc04a'], [0, -3, 1, 2, '#ffe68a']],
+];
+function drawTorchFlames(torches, t) {
+  if (!torches) return;
+  for (const tc of torches) {
+    const x = tc.x * PX, y = tc.y * PX;
+    const k = Math.floor(t * 9 + tc.seed * 7) % TORCH_FLAMES.length;              // 1초에 9번 모양 바뀜
+    const glow = 0.14 + 0.08 * Math.abs(Math.sin(t * 7.3 + tc.seed)) + 0.04 * Math.sin(t * 17 + tc.seed * 3);
+    ctx.fillStyle = `rgba(255,140,40,${glow.toFixed(3)})`;
+    ctx.fillRect(x - 4 * PX, y - 7 * PX, 9 * PX, 8 * PX);                          // 불빛 (네모난 도트 빛)
+    ctx.fillStyle = `rgba(255,170,60,${(glow * 0.6).toFixed(3)})`;
+    ctx.fillRect(x - 2 * PX, y - 6 * PX, 5 * PX, 6 * PX);
+    for (const [dx, dy, w, h, col] of TORCH_FLAMES[k]) { ctx.fillStyle = col; ctx.fillRect(x + dx * PX, y + dy * PX, w * PX, h * PX); }
+  }
 }
 function roomCanvas(G) {
   const r = G.room;
@@ -97,7 +191,9 @@ function roomCanvas(G) {
 }
 
 function drawRoom(G) {
-  ctx.drawImage(roomCanvas(G), 0, 0);
+  const bg = roomCanvas(G);
+  ctx.drawImage(bg, 0, 0);
+  drawTorchFlames(bg.torches, G.time);
   if (G.mode === 'practice') return;
   const room = G.room;
   const locked = roomLocked(G);

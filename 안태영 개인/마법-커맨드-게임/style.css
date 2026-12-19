@@ -139,3 +139,57 @@ body, button, #overlay { font-family: 'Galmuri11', 'Malgun Gothic', 'Apple SD Go
   text-shadow: 0 .25cqh 0 #120a33;
 }
 .title-menu .slot:hover span, .title-menu .slot:focus-visible span { background: linear-gradient(#3a2a80, #2f2075 55%, #281a68); color: #fff; }
+
+/* ---------- 상점 화면 (shop.js) ---------- */
+#overlay.shop-mode { padding: 0; background: #0b0910; justify-content: flex-start; overflow: hidden; container-type: size; }
+.shop-scene { position: relative; width: 100%; flex: none; background: #0b0910 no-repeat 0 0 / 100% 100%; overflow: hidden; }
+/* 횃불: 불꽃 부분을 배경에서 잘라 와 겹쳐 놓고 길이·밝기를 흔든다 + 둘레 불빛 */
+.shop-flame { position: absolute; z-index: 1; background-repeat: no-repeat; transform-origin: 50% 90%; pointer-events: none; }
+.shop-glow {
+  position: absolute; z-index: 1; width: 16%; aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 170, 70, .28), rgba(255, 130, 40, .1) 55%, rgba(255, 120, 30, 0));
+  mix-blend-mode: screen;
+}
+/* 고블린: 오려 낸 4프레임, 아래(나무상자) 기준으로 숨쉬기 */
+.shop-goblin { position: absolute; z-index: 2; background-repeat: no-repeat; background-size: 400% 100%; transform-origin: 50% 100%; pointer-events: none; }
+.shop-lid {
+  position: absolute; display: none; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: linear-gradient(#4a8c22, #3f7c1c 55%, #2a5512 80%, #18320a); opacity: .96;
+}
+.shop-goblin.blink .shop-lid { display: block; }
+#shopDust { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.shop-dust { position: absolute; width: .35cqh; height: .35cqh; background: #ffd9a0; box-shadow: 0 0 .5cqh #ffb060; }
+#shopSlots { position: absolute; inset: 0; z-index: 4; }
+.shop-slot {
+  position: absolute; z-index: 2; padding: 0; margin: 0; border: 0; border-radius: .4cqh;
+  background: transparent; display: flex; align-items: center; justify-content: center;
+}
+.shop-slot:hover { background: rgba(255, 255, 255, .06); }
+.shop-slot .icon { font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif; font-size: 5.6cqh; line-height: 1; filter: drop-shadow(0 .3cqh 0 rgba(0,0,0,.7)); }
+.shop-slot.sel { box-shadow: 0 0 0 .45cqh #ffe08a, 0 0 2.2cqh #ffb43a; animation: shopSel 1s ease-in-out infinite; }
+.shop-slot.sold .icon { opacity: .25; filter: grayscale(1); }
+.shop-slot.poor .icon { opacity: .6; }
+@keyframes shopSel { 50% { box-shadow: 0 0 0 .45cqh #fff3c2, 0 0 3.2cqh #ffc85a; } }
+.shop-price {
+  position: absolute; z-index: 2; text-align: center; pointer-events: none;
+  font-size: 2.3cqh; color: #ffe04a; text-shadow: 0 .25cqh 0 #000, 0 0 .6cqh #000;
+}
+.shop-price.sold { color: #9a9aa8; }
+.shop-info {
+  flex: 1; width: 100%; display: flex; gap: 2.4cqh; padding: 2.2cqh 3cqh; text-align: left;
+  background: #14111c; border-top: .6cqh solid #5a3c22; box-shadow: inset 0 .6cqh 0 #2a1d14;
+}
+.shop-left { flex: 0 0 26%; display: flex; flex-direction: column; gap: 1cqh; }
+.shop-title { font-size: 3.6cqh; color: #b6f07a; }
+.shop-coins { font-size: 3.2cqh; color: #ffe04a; }
+.shop-msg { font-size: 2.2cqh; line-height: 1.4; }
+.shop-detail { flex: 1; display: flex; flex-direction: column; gap: 1cqh; padding: 1.6cqh 2.2cqh; background: #1c1826; border: .4cqh solid #3a3150; }
+.shop-tag { font-size: 2.1cqh; }
+.shop-name { font-size: 3.4cqh; color: #fff; }
+.shop-cmd { font-size: 2.8cqh; color: #ffe08a; letter-spacing: .2em; margin-left: 1cqh; }
+.shop-desc { font-size: 2.3cqh; color: #c9cbe0; line-height: 1.4; }
+.shop-cost { font-size: 2.6cqh; color: #c9cbe0; margin-top: auto; }
+.shop-btns { flex: 0 0 18%; display: flex; flex-direction: column; gap: 1.2cqh; justify-content: center; }
+.shop-btns button { font-size: 2.5cqh; padding: 1.3cqh 1cqh; background: #3a2a1a; border-color: #b07a40; }
+.shop-btns button:hover { background: #5a3e22; }
+.shop-btns .small { font-size: 1.8cqh; text-align: center; margin: 0; }

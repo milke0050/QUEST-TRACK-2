@@ -111,6 +111,7 @@ function onPlayerDead(G) {
   if (G.state !== 'play') return;
   if (G.mode === 'practice') { G.player.hp = G.player.maxHp; return; }
   G.state = 'over';
+  Music.stop(1);        // 쓰러지면 보스 BGM 끄기
   setTimeout(() => finishRun(false), 700);
 }
 
@@ -158,7 +159,9 @@ function frame(ts) {
         else if (G.state === 'play') { G.state = 'pause'; Overlay.pause(); }
         else if (G.state === 'pause') resumeGame();
         else if (G.state === 'tree') closeTree();
+        else if (G.state === 'shop') Shop.leave();
       }
+      if (G && G.state === 'shop') { Shop.keys(); Shop.tick(dt); }
       if (G && wasPressed('KeyK')) { if (G.state === 'play') openTree(); else if (G.state === 'tree') closeTree(); }
       if (G && wasPressed('KeyQ')) showSpellbook = !showSpellbook;
       if (G && G.state === 'menu' && G.choice) {

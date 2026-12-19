@@ -46,46 +46,61 @@ const Sound = {
 };
 
 /* =========================================================
- * Music — 타이틀(인트로) 배경음악 (assets/audio/title-bgm.mp3 : The Ancient Gate)
+ * Music — 배경음악
+ *  title : 타이틀(인트로)·능력 선택 화면  (assets/audio/title-bgm.mp3 : The Ancient Gate)
+ *  boss  : 밴시 보스전                    (assets/audio/boss-bgm.mp3  : Crypt Annihilation)
+ * 한 번에 한 곡만. 다른 곡을 틀면 앞 곡은 서서히 꺼진다.
  * 브라우저는 사용자가 클릭·키를 누르기 전엔 소리를 막아서, 막히면 첫 입력 때 틀어 준다.
  * ========================================================= */
 const Music = {
   VOLUME: 0.5,
-  el: null,
-  want: false,      // 지금 음악이 나와야 하는 화면인지
-  fadeTimer: null,
+  TRACKS: { title: 'assets/audio/title-bgm.mp3', boss: 'assets/audio/boss-bgm.mp3' },
+  els: {},
+  current: null,    // 지금 나와야 하는 곡 이름 (없으면 null)
+  fades: {},
 
-  playTitle() {
-    if (!this.el) {
-      this.el = new Audio('assets/audio/title-bgm.mp3');
-      this.el.loop = true;
-    }
-    this.want = true;
-    clearInterval(this.fadeTimer);
-    this.el.volume = this.VOLUME;
-    if (!this.el.paused) return;
-    this.el.play().catch(() => {
+  el(key) {
+    if (!this.els[key]) { const a = new Audio(this.TRACKS[key]); a.loop = true; this.els[key] = a; }
+    return this.els[key];
+  },
+
+  play(key) {
+    if (this.current && this.current !== key) this.fadeOut(this.current, 0.6);
+    this.current = key;
+    const a = this.el(key);
+    clearInterval(this.fades[key]);
+    a.volume = this.VOLUME;
+    if (!a.paused) return;
+    a.currentTime = 0;
+    a.play().catch(() => {
       // 자동 재생이 막힘 → 첫 클릭/키 입력 때 다시 시도
       const retry = () => {
         window.removeEventListener('pointerdown', retry);
         window.removeEventListener('keydown', retry);
-        if (this.want && this.el.paused) this.el.play().catch(() => {});
+        if (this.current === key && a.paused) a.play().catch(() => {});
       };
       window.addEventListener('pointerdown', retry);
       window.addEventListener('keydown', retry);
     });
   },
+  playTitle() { this.play('title'); },
 
-  // 게임이 시작되면 0.6초 동안 서서히 줄이고 멈춘다
-  stop() {
-    this.want = false;
-    if (!this.el || this.el.paused) return;
-    clearInterval(this.fadeTimer);
-    this.fadeTimer = setInterval(() => {
-      this.el.volume = Math.max(0, this.el.volume - this.VOLUME / 12);
-      if (this.el.volume <= 0) {
-        clearInterval(this.fadeTimer);
-        this.el.pause(); this.el.currentTime = 0; this.el.volume = this.VOLUME;
+  // 지금 곡을 sec 초 동안 서서히 줄이고 멈춘다
+  stop(sec = 0.6) {
+    if (this.current) this.fadeOut(this.current, sec);
+    this.current = null;
+  },
+
+  fadeOut(key, sec) {
+    const a = this.els[key];
+    if (!a || a.paused) return;
+    clearInterval(this.fades[key]);
+    const step = a.volume / Math.max(1, sec / 0.05);
+    this.fades[key] = setInterval(() => {
+      a.volume = Math.max(0, a.volume - step);
+      if (a.volume <= 0) {
+        clearInterval(this.fades[key]);
+        a.pause(); a.currentTime = 0; a.volume = this.VOLUME;
       }
     }, 50);
   },
