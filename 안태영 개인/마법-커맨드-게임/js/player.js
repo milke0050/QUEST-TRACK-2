@@ -12,9 +12,16 @@ function createPlayer(spells) {
     invuln: 0, hitstun: 0, dodgeT: 0, dodgeCd: 0, dodgeVX: 0, dodgeVY: 0, dash: null,
     casting: null,            // 지금 영창 중인 마법
     queuedCast: 0,            // 영창 중에 미리 누른 Space (선입력)
-    chain: [],                // 다중 영창: 최근 마법의 속성과 위력
-    chainTimer: 0,
-    cooldowns: {},
+chain: [],
+chainTimer: 0,
+
+// 복합 영창 쿨타임
+comboCooldowns: {
+  2: 0,  // 2중 영창
+  3: 0,  // 3중 영창
+},
+
+cooldowns: {},
     vulnerable: 0,            // 마법진 파괴 페널티: 받는 피해 증가
     curse: 0,                 // 밴시 저주: 영창 시간 ×1.5
     charm: 0, hourglass: 0, amplify: false,
@@ -111,6 +118,13 @@ function updatePlayer(G, dt) {
   p.hourglass = Math.max(0, p.hourglass - dt);
   p.queuedCast = Math.max(0, p.queuedCast - dt);
   for (const k in p.cooldowns) p.cooldowns[k] = Math.max(0, p.cooldowns[k] - dt);
+  // 2중·3중 영창 쿨타임 감소
+  for (const tier of [2, 3]) {
+    p.comboCooldowns[tier] = Math.max(
+      0,
+      p.comboCooldowns[tier] - dt
+    );
+  }
   if (p.chainTimer > 0) {
     p.chainTimer -= dt;
     if (p.chainTimer <= 0) p.chain = [];
@@ -273,10 +287,19 @@ function resolveSpell(G, now) {
 }
 
 // 지금 배운 단계에서 쓸 수 있는 복합 마법인지
+
 function comboAvailable(G, cb) {
+  // 이중·삼중 영창의 개별 쿨타임 확인
+  const comboCdKey = `combo${cb.seq.length}`;
+
+  if ((G.player.cooldowns[comboCdKey] || 0) > 0) {
+    return false;
+  }
+
   if (G.mode === 'practice') return true;
   if (cb.seq.length > G.mods.chainLevel) return false;
   if (cb.adv && !G.mods.advCombos) return false;
+
   return true;
 }
 // 지금까지 쌓인 속성 + 이번 속성으로 만들어지는 복합 마법 (3단 먼저)
@@ -325,9 +348,59 @@ function tryCast(G) {
 function beginCast(G, r) {
   const p = G.player, M = G.mods, sp = r.spell, rar = RARITIES[sp.rarity], lv = r.lv;
 
-  const chainEls = p.chainTimer > 0 && chainLevel(G) >= 2 ? p.chain.map(c => c.element) : [];
-  const combo = findCombo(G, [...chainEls, sp.element]);
-  const stage = combo ? combo.seq.length : 1;
+const chainEls = p.chainTimer > 0 && chainLevel(G) >= 2
+  ? p.chain.map(c => c.element)
+  : [];
+
+const elements = [...chainEls, sp.element];
+
+// 쿨타임이 끝난 복합 마법만 선택
+let combo = null;
+let blockedCombo = null;
+
+for (const len of [3, 2]) {
+  if (elements.length < len) continue;
+
+  const tail = elements.slice(-len).join(',');
+
+  const candidate = COMBOS.find(cb =>
+    cb.seq.length === len &&
+    cb.seq.join(',') === tail &&
+    comboAvailable(G, cb)
+  );
+
+  if (!candidate) continue;
+
+  const remaining = p.comboCooldowns[len] || 0;
+
+  if (remaining > 0) {
+    if (!blockedCombo) {
+      blockedCombo = {
+        combo: candidate,
+        remaining
+      };
+    }
+    continue;
+  }
+
+  combo = candidate;
+  break;
+}
+
+// 복합 마법 쿨타임 중이면 남은 시간 표시
+if (!combo && blockedCombo) {
+  FX.text(
+    G,
+    p.x,
+    p.y - 110,
+    `${blockedCombo.combo.seq.length}중 영창 대기 ${blockedCombo.remaining.toFixed(1)}초`,
+    '#ffcf70',
+    18,
+    1.2
+  );
+}
+
+const stage = combo ? combo.seq.length : 1;
 
   const perfect = r.noise === 0 && r.supportUsed === 0 && sp.cmd.length >= 3;   // 실수 없이 긴 커맨드 → 완벽 보너스
   const supportMul = r.supportUsed > 0 ? SUPPORT.power[p.support.ratioIndex] : 1;
@@ -378,9 +451,21 @@ function finishCast(G) {
     G.ultFlash = 1.4;
     Sound.combo();
     G.shake = Math.max(G.shake, 8);
-    G.stats.combos++;
-    p.chain = [];
-    p.chainTimer = 0;
+
+G.stats.combos++;
+
+// 복합 마법 단계에 따라 쿨타임 적용
+if (c.stage === 2) {
+  p.comboCooldowns[2] = 10;
+}
+
+if (c.stage === 3) {
+  p.comboCooldowns[3] = 12;
+}
+
+p.chain = [];
+p.chainTimer = 0;
+
   } else {
     castEffect(G, sp, c.power, { statusMul });
     if (chainLevel(G) >= 2) {
