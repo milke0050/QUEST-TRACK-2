@@ -661,6 +661,53 @@ function drawHostile(G) {
  * ========================================================= */
 let showSpellbook = true;
 
+function drawPracticeDps(G) {
+  if (G.mode !== 'practice') return;
+
+  const dps = G.practiceDps;
+  const now = G.time;
+
+  // 최근 5초 동안의 피해만 계산
+  dps.hits = dps.hits.filter(
+    hit => now - hit.time <= 5
+  );
+
+  const recentDamage = dps.hits.reduce(
+    (sum, hit) => sum + hit.damage,
+    0
+  );
+
+  const currentDps = recentDamage / 5;
+
+  dps.maxDps = Math.max(
+    dps.maxDps,
+    currentDps
+  );
+
+  dps.elapsed = now;
+
+  // 화면 표시
+  const x = 1080;
+  const y = 100;
+
+  ctx.fillStyle = 'rgba(10, 12, 22, 0.85)';
+  ctx.fillRect(x - 145, y - 30, 280, 145);
+
+  label('TRAINING DPS', x, y, 17, '#ffffff', 'center');
+  label(
+    `현재 DPS : ${currentDps.toFixed(1)}`,
+    x, y + 32, 20, '#7dffd0', 'center'
+  );
+  label(
+    `최고 DPS : ${dps.maxDps.toFixed(1)}`,
+    x, y + 60, 16, '#ffd36a', 'center'
+  );
+  label(
+    `누적 피해 : ${Math.round(dps.totalDamage)}`,
+    x, y + 85, 16, '#ffffff', 'center'
+  );
+}
+
 function drawHUD(G) {
   const p = G.player;
   if (G.mode === 'run') drawMinimap(G);
@@ -668,6 +715,7 @@ function drawHUD(G) {
   drawNotices(G);
   if (G.boss && !G.boss.dead) drawBossBar(G, G.boss);
   else if (G.mode === 'practice') label('연습장 — 아래에서 연습할 마법을 고르세요 (Esc: 처음으로)', W / 2, 34, 16, '#dfe4ff', 'center');
+  drawPracticeDps(G);
   drawElementWheel(G);
   drawCommandBar(G);
   drawChainHint(G);
