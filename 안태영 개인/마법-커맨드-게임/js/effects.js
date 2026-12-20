@@ -123,6 +123,15 @@ function dealDamage(G, e, dmg, color, size, tags) {
   e.hp -= dmg;
   e.flash = 0.12;
   G.stats.damage += Math.max(0, dmg);
+// 훈련장 허수아비 피해량 기록
+  if (G.mode === 'practice' && e.type === 'dummy') {
+    G.practiceDps.hits.push({
+      time: G.time,
+      damage: Math.max(0, dmg)
+    });
+
+    G.practiceDps.totalDamage += Math.max(0, dmg);
+  }
   FX.text(G, e.x + rand(-14, 14), e.y - e.r - 30, `+${Math.max(0, dmg)}!`, color, size, 0.9, tags && tags.length ? tags : null);
   Sound.hit();
   if (e.hp <= 0) killEnemy(G, e);
@@ -144,6 +153,16 @@ function directDamage(G, e, amount) {
   amount *= 1 + wetAmp(G, e);
   e.hp -= amount;
   G.stats.damage += amount;
+// 화상 등 지속 피해도 DPS에 포함
+  if (G.mode === 'practice' && e.type === 'dummy') {
+    G.practiceDps.hits.push({
+      time: G.time,
+      damage: Math.max(0, amount)
+    });
+
+    G.practiceDps.totalDamage += Math.max(0, amount);
+  }
+
   if (Math.random() < 0.5) FX.text(G, e.x + rand(-10, 10), e.y - e.r - 20, String(Math.max(1, Math.round(amount))), '#ff9a5a', 13, 0.6);
   if (e.hp <= 0) killEnemy(G, e);
 }
