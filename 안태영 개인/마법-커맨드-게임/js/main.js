@@ -23,6 +23,13 @@ function newGame(mode) {
     traits: mode === 'run' ? meta.equipped.slice() : [],
     mastery: loadMastery(),
     stats: { casts: 0, perfect: 0, combos: 0, fails: 0, breaks: 0, kills: 0, damage: 0, damageTaken: 0, detonations: 0, bestCombo: 0 },
+	// 훈련장 DPS 측정 데이터
+    practiceDps: {
+      hits: [],
+      totalDamage: 0,
+      maxDps: 0,
+      elapsed: 0
+    },
     floor: null, room: null,
   };
   recomputeMods(g);
