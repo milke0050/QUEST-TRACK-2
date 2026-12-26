@@ -141,14 +141,7 @@ export class HostSim {
     const list = Object.entries(this.mons);
     for (const [id, m] of list) {
       const K = KINDS[m.k];
-      const meta = this.meta[id] || (this.meta[id] = { next: now + 6000 });
-      // 색 바꾸기: 0.9초 동안 깜빡여서 미리 알려 준다
-      if (!meta.warned && now > meta.next - 900) { if (Math.random() < 0.45) { meta.warned = true; m.w = 1; } else meta.next = now + 6000 + Math.random() * 7000; }
-      if (meta.warned && now > meta.next) {
-        m.c = (m.c + 1 + Math.floor(Math.random() * 2)) % 3;
-        m.w = 0; meta.warned = false;
-        meta.next = now + 6000 + Math.random() * 7000;
-      }
+      // 괴물 색은 처음 정해진 뒤로 바뀌지 않는다
       const d = distToBase(m.x, m.z);
       if (d > K.reach * m.s) {
         const len = Math.hypot(m.x, m.z) || 1;

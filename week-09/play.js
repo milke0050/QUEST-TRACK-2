@@ -513,7 +513,7 @@ export class Game {
       root.rotation.y = m.ry;
       m.rig.inner.scale.setScalar(m.s);
       const live = !this.g?.result;
-      m.rig.update(dt, { moving: live && !d.a, attacking: live && !!d.a, warn: !!d.w });
+      m.rig.update(dt, { moving: live && !d.a, attacking: live && !!d.a });
     }
   }
 

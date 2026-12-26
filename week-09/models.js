@@ -332,19 +332,18 @@ export function makeMonster(kind) {
     },
     hit() { flash = 1; },
     charge() { charge = 1; },
-    update(dt, { moving, attacking, warn }) {
+    update(dt, { moving, attacking }) {
       t += dt;
       w = damp(w, moving ? 1 : 0, 6, dt);
       att = damp(att, attacking ? 1 : 0, 6, dt);
       ph += dt * rig.rate * (0.25 + w);
       rig.pose(ph, w, att, t);
-      flash = Math.max(0, flash - dt * 5);
+      // 맞으면 아주 잠깐(0.1초) 살짝 하얘진다. 빛나는 부분(눈 · 가시 · 수정)은 늘 제 색이라 색은 계속 알아볼 수 있다.
+      flash = Math.max(0, flash - dt * 9);
       charge = Math.max(0, charge - dt * 1.6);
-      if (flash > 0) { skin.emissive.setHex(0xffffff); skin.emissiveIntensity = flash * 1.2; }
-      else if (charge > 0) { skin.emissive.setHex(0xb04cff); skin.emissiveIntensity = 0.35 + charge * 1.8; }
-      else { skin.emissive.setHex(SKIN_DARK[color]); skin.emissiveIntensity = 0.35; }
-      const blink = warn && Math.sin(t * 28) > 0;
-      glow.emissive.setHex(blink ? 0xffffff : MODE_COLORS[color]);
+      if (flash > 0) { skin.emissive.setHex(0xffffff); skin.emissiveIntensity = flash * 0.45; }
+      else { skin.emissive.setHex(SKIN_DARK[color]); skin.emissiveIntensity = 0.35 + charge * 0.6; }
+      glow.emissive.setHex(MODE_COLORS[color]);
       glow.emissiveIntensity = 1.5 + charge * 2.5;
     },
     dispose() {
