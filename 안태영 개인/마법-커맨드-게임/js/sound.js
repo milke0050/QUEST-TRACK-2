@@ -79,11 +79,11 @@ const Sound = {
   BOLT_FILE: 'assets/audio/lightning.mp3',
   BOLT_VOLUME: 0.5,
   boltEl: null,
-  lightning() {
+  lightning(vol = this.BOLT_VOLUME) {
     if (this.muted) return;
     if (!this.boltEl) { this.boltEl = new Audio(this.BOLT_FILE); this.boltEl.preload = 'auto'; }
     const a = this.boltEl.cloneNode();
-    a.volume = this.BOLT_VOLUME;
+    a.volume = vol;
     a.play().catch(() => {});
   },
   // 물방울 · 빙결 해일 소리: assets/audio/water.mp3. 연달아 쓰면 겹쳐서 난다.

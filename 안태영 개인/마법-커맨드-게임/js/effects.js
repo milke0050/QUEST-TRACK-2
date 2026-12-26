@@ -267,7 +267,7 @@ function castEffect(G, spell, power, opts = {}) {
   if (spell.id === 'fireball' || spell.id === 'ember') Sound.fireball();   // 화염구 · 불씨 소리
   if (spell.id === 'gust' || spell.id === 'galeblade' || spell.name === '진공 칼날') Sound.windBlade();  // 바람칼 · 질풍 베기 · 진공 칼날(합성) 소리
   if (spell.id === 'droplet' || spell.id === 'tidal') Sound.water();        // 물방울 · 빙결 해일 소리
-  if ((spell.element === 'electric' && !opts.isCombo) || spell.name === '뇌운') Sound.lightning();     // 번개 기술 (스파크·번개 강타·연쇄 번개·전하 분열·뇌신의 심판)
+  if (spell.element === 'electric' && !opts.isCombo) Sound.lightning();     // 번개 기술 (스파크·번개 강타·연쇄 번개·전하 분열·뇌신의 심판)
   switch (spell.shape) {
     case 'bolt':
       G.shots.push({ kind: 'bolt', x: hx, y: hy, vx: ax * spell.speed, vy: ay * spell.speed,
@@ -357,7 +357,7 @@ function castEffect(G, spell, power, opts = {}) {
       p.invuln = Math.max(p.invuln, 0.3);
       break;
     case 'rain':
-      G.shots.push({ kind: 'rain', left: spell.count, timer: 0, interval: 0.09, color, ...src });
+      G.shots.push({ kind: 'rain', left: spell.count, timer: 0, interval: 0.09, color, boltSound: spell.name === '뇌운', ...src });
       break;
   }
 }
@@ -470,6 +470,8 @@ function updateShots(G, dt) {
             FX.burst(G, x, y, s.color, 6, 140);
           }
           hitCircle(G, x, y, 50, s);
+          // 뇌운: 번개가 떨어지는 동안 번개 소리가 계속 난다 (매번 틀면 너무 시끄러워서 3번에 1번)
+          if (s.boltSound && s.left % 3 === 2) Sound.lightning(0.35);
         }
         if (s.left <= 0) s.dead = true;
         break;
