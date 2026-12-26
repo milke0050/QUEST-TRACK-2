@@ -6,7 +6,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { planetData, buildWorld, BASE_HALF, WORLD_R } from "./world.js";
-import { makeAstronaut, makeMonster, makeViewGun, makeLabel, MODE_COLORS, MODE_NAMES, MODE_CSS, damp, dampAngle } from "./models.js";
+import { makeAstronaut, makeMonster, makeViewGun, makeLabel, makeHpBar, makeFloatText, barHeight, MODE_COLORS, MODE_NAMES, MODE_CSS, damp, dampAngle } from "./models.js";
 import { WAVES } from "./host.js";
 
 const EYE = 1.62;
@@ -212,21 +212,29 @@ export class Game {
         rig.hitbox.userData.monId = id;
         rig.root.position.set(d.x, this.groundY(d.x, d.z), d.z);
         rig.root.rotation.y = d.ry;
-        this.scene.add(rig.root);
-        m = { id, rig, x: d.x, z: d.z, ry: d.ry, s: d.s, dying: 0, f: d.f || 0, g: d.g || 0 };
+        const bar = makeHpBar(d.c);
+        this.scene.add(rig.root, bar);
+        m = { id, rig, bar, x: d.x, z: d.z, ry: d.ry, s: d.s, dying: 0, h: d.h };
         this.mons.set(id, m);
         this.burst(new THREE.Vector3(d.x, this.groundY(d.x, d.z) + 1, d.z), MODE_COLORS[d.c], 12, 2);
       }
       if (m.dying) continue;
       m.d = d;
       m.rig.setColor(d.c);
-      if ((d.f || 0) > m.f) m.rig.hit();
-      if ((d.g || 0) > m.g) m.rig.charge();
-      m.f = d.f || 0; m.g = d.g || 0;
+      // 서버 체력이 바뀌면 그 차이를 숫자로 띄운다 (두 화면이 같은 값)
+      if (d.h !== m.h) {
+        const diff = Math.round((d.h - m.h) * 10) / 10;
+        if (diff < 0) this.floatText(m, `-${-diff}`, "#ffffff");
+        else if (diff > 0) this.floatText(m, `+${diff}`, "#c98bff");
+        m.h = d.h;
+      }
+      m.bar.setHp(d.h, d.mx);
     }
     for (const m of this.mons.values()) {
       if (obj[m.id] || m.dying) continue;
       m.dying = 0.0001;
+      if (this.g && !this.g.result) this.floatText(m, `-${Math.round(m.h)}`, "#ffffff");
+      this.scene.remove(m.bar); m.bar.dispose();
       const p = m.rig.hitbox.getWorldPosition(V());
       this.burst(p, MODE_COLORS[m.rig.color], 26, 5);
     }
@@ -248,13 +256,8 @@ export class Game {
     if (mon && !mon.dying) to.copy(mon.rig.hitbox.getWorldPosition(V()));
     this.beam(from, to, MODE_COLORS[s.m]);
     if (mon && !mon.dying) {
-      if (s.m === mon.rig.color) { mon.rig.hit(); this.burst(to, MODE_COLORS[s.m], 9, 4); }
-      else {
-        mon.rig.charge();
-        this.burst(to, 0xb04cff, 14, 3);
-        if (s.u === this.myUid) this.toast(`모드가 틀렸어요! ${MODE_NAMES[mon.rig.color]} 괴물이 더 강해졌어요`, "bad");
-      }
-    } else this.burst(to, MODE_COLORS[s.m], 5, 2);
+      if (s.m !== mon.rig.color && s.u === this.myUid) this.toast(`모드가 틀렸어요! ${MODE_NAMES[mon.rig.color]} 괴물이 더 강해졌어요`, "bad");
+    } else if (!mon) this.burst(to, MODE_COLORS[s.m], 5, 2);
   }
 
   setScores(obj) { this.scores = obj || {}; this.renderPeople(); this.renderEnd(); }
@@ -289,7 +292,7 @@ export class Game {
   }
 
   clearMonsters() {
-    for (const m of this.mons.values()) { this.scene.remove(m.rig.root); m.rig.dispose(); }
+    for (const m of this.mons.values()) { this.scene.remove(m.rig.root, m.bar); m.rig.dispose(); m.bar.dispose(); }
     this.mons.clear();
   }
 
@@ -512,6 +515,7 @@ export class Game {
       root.position.set(m.x, this.groundY(m.x, m.z), m.z);
       root.rotation.y = m.ry;
       m.rig.inner.scale.setScalar(m.s);
+      m.bar.position.set(m.x, root.position.y + barHeight(m.rig.kind) * m.s, m.z);
       const live = !this.g?.result;
       m.rig.update(dt, { moving: live && !d.a, attacking: live && !!d.a });
     }
@@ -548,6 +552,14 @@ export class Game {
     this.fx.push({ kind: "beam", obj: outer, mats: [mat, coreMat], life: 0.16, max: 0.16 });
   }
 
+  floatText(m, text, css) {
+    const sp = makeFloatText(text, css);
+    const y = (m.rig.root.position.y || this.groundY(m.x, m.z)) + barHeight(m.rig.kind) * m.s + 0.35;
+    sp.position.set(m.x + (Math.random() - 0.5) * 0.6, y, m.z + (Math.random() - 0.5) * 0.6);
+    this.scene.add(sp);
+    this.fx.push({ kind: "text", obj: sp, mats: [sp.material], life: 0.9, max: 0.9, dispose: () => sp.dispose() });
+  }
+
   burst(at, color, n, speed) {
     if (this.fx.length > 400) return;
     for (let i = 0; i < n; i++) {
@@ -566,6 +578,7 @@ export class Game {
       const f = this.fx[i];
       f.life -= dt;
       const k = Math.max(0, f.life / f.max);
+      if (f.kind === "text") f.obj.position.y += dt * 1.4;
       if (f.kind === "spark") {
         f.v.y -= 9 * dt;
         f.obj.position.addScaledVector(f.v, dt);
@@ -575,6 +588,7 @@ export class Game {
       if (f.life <= 0) {
         this.scene.remove(f.obj);
         f.mats.forEach((m) => m.dispose());
+        f.dispose?.();
         this.fx.splice(i, 1);
       }
     }

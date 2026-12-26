@@ -307,6 +307,9 @@ const HITBOX = [
 ];
 const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
+// 체력 막대를 띄울 높이 (크기 1 기준)
+export function barHeight(kind) { const hb = HITBOX[kind]; return hb.y + hb.r * hb.sy + 0.45; }
+
 export function makeMonster(kind) {
   const skin = std(SKIN[kind], { emissive: SKIN_DARK[kind], emissiveIntensity: 0.35, roughness: 0.45, metalness: 0.15 });
   const glow = new THREE.MeshStandardMaterial({ color: MODE_COLORS[kind], emissive: MODE_COLORS[kind], emissiveIntensity: 1.5, flatShading: true, roughness: 0.3 });
@@ -320,7 +323,7 @@ export function makeMonster(kind) {
   hitbox.scale.set(1, hb.sy, hb.sz);
   inner.add(hitbox);
 
-  let color = kind, flash = 0, charge = 0, ph = Math.random() * 6, t = 0, w = 0, att = 0;
+  let color = kind, ph = Math.random() * 6, t = 0, w = 0, att = 0;
   return {
     root, inner, hitbox, kind,
     get color() { return color; },
@@ -330,21 +333,13 @@ export function makeMonster(kind) {
       skin.color.setHex(SKIN[c]);
       glow.color.setHex(MODE_COLORS[c]);
     },
-    hit() { flash = 1; },
-    charge() { charge = 1; },
     update(dt, { moving, attacking }) {
       t += dt;
       w = damp(w, moving ? 1 : 0, 6, dt);
       att = damp(att, attacking ? 1 : 0, 6, dt);
       ph += dt * rig.rate * (0.25 + w);
       rig.pose(ph, w, att, t);
-      // 맞으면 아주 잠깐(0.1초) 살짝 하얘진다. 빛나는 부분(눈 · 가시 · 수정)은 늘 제 색이라 색은 계속 알아볼 수 있다.
-      flash = Math.max(0, flash - dt * 9);
-      charge = Math.max(0, charge - dt * 1.6);
-      if (flash > 0) { skin.emissive.setHex(0xffffff); skin.emissiveIntensity = flash * 0.45; }
-      else { skin.emissive.setHex(SKIN_DARK[color]); skin.emissiveIntensity = 0.35 + charge * 0.6; }
-      glow.emissive.setHex(MODE_COLORS[color]);
-      glow.emissiveIntensity = 1.5 + charge * 2.5;
+      // 맞아도 반짝이지 않는다. 피해는 머리 위 체력 막대와 숫자로 보여 준다.
     },
     dispose() {
       root.traverse((o) => o.geometry?.dispose());
@@ -439,6 +434,65 @@ export function makeViewGun() {
       light.intensity = f * 6;
     },
   };
+}
+
+/* ---------------- 괴물 체력 막대 ---------------- */
+
+export function makeHpBar(color) {
+  const cv = document.createElement("canvas");
+  cv.width = 200; cv.height = 40;
+  const ctx = cv.getContext("2d");
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true, toneMapped: false }));
+  sprite.scale.set(1.6, 0.32, 1);
+  sprite.renderOrder = 6;
+  const css = MODE_CSS[color] ?? "#fff";
+  let last = "";
+  sprite.setHp = (h, mx) => {
+    const key = `${h}/${mx}`;
+    if (key === last) return;
+    last = key;
+    ctx.clearRect(0, 0, 200, 40);
+    ctx.fillStyle = "rgba(5,10,20,.78)";
+    ctx.beginPath(); ctx.roundRect(2, 4, 196, 32, 7); ctx.fill();
+    const full = Math.max(0, Math.min(h, mx)) / mx;
+    ctx.fillStyle = css;
+    ctx.fillRect(6, 8, 188 * full, 24);
+    if (h > mx) {                       // 최대보다 많으면(틀린 모드로 회복) 보라색으로 덧칠
+      ctx.fillStyle = "#b04cff";
+      ctx.fillRect(6, 8, 188 * Math.min(1, (h - mx) / mx), 24);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(2, 4, 196, 32, 7); ctx.stroke();
+    ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.8)";
+    const txt = `${Math.max(0, Math.round(h))} / ${mx}`;
+    ctx.strokeText(txt, 100, 21);
+    ctx.fillStyle = "#fff"; ctx.fillText(txt, 100, 21);
+    tex.needsUpdate = true;
+  };
+  sprite.dispose = () => { tex.dispose(); sprite.material.dispose(); };
+  return sprite;
+}
+
+/* ---------------- 떠오르는 피해 숫자 ---------------- */
+
+export function makeFloatText(text, css) {
+  const cv = document.createElement("canvas");
+  cv.width = 160; cv.height = 64;
+  const ctx = cv.getContext("2d");
+  ctx.font = "900 46px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.lineWidth = 7; ctx.strokeStyle = "rgba(0,0,0,.85)";
+  ctx.strokeText(text, 80, 34);
+  ctx.fillStyle = css; ctx.fillText(text, 80, 34);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, depthTest: false, transparent: true, toneMapped: false }));
+  sprite.scale.set(1.1, 0.44, 1);
+  sprite.renderOrder = 7;
+  sprite.dispose = () => { tex.dispose(); sprite.material.dispose(); };
+  return sprite;
 }
 
 /* ---------------- 머리 위 이름표 ---------------- */

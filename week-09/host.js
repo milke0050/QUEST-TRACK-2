@@ -3,11 +3,12 @@
 import { planetData, BASE_HALF } from "./world.js";
 
 export const KINDS = [
-  { name: "골렘", hp: 14, speed: 2.3, dps: 0.9, pts: 300, reach: 2.6 },   // 0 · 처음 색 파랑
-  { name: "하운드", hp: 7, speed: 4.2, dps: 0.55, pts: 150, reach: 1.9 }, // 1 · 처음 색 빨강
-  { name: "거미", hp: 4, speed: 5.4, dps: 0.35, pts: 100, reach: 1.7 },   // 2 · 처음 색 초록
+  { name: "골렘", hp: 140, speed: 2.3, dps: 0.9, pts: 300, reach: 2.6 },   // 0 · 처음 색 파랑
+  { name: "하운드", hp: 70, speed: 4.2, dps: 0.55, pts: 150, reach: 1.9 }, // 1 · 처음 색 빨강
+  { name: "거미", hp: 40, speed: 5.4, dps: 0.35, pts: 100, reach: 1.7 },   // 2 · 처음 색 초록
 ];
 export const WAVES = 10;
+export const SHOT_DMG = 10;     // 맞는 모드 한 발 피해 (틀린 모드면 그만큼 회복)
 export const DURATION = 180000;  // 한 판 3분
 export const ACCUSE_COST = 30;   // 잘못 지목하면 기지 -30%
 const SPAWN_R = 62;
@@ -81,7 +82,7 @@ export class HostSim {
     const m = this.mons[s.hit];
     if (!m) return;
     if (s.m === m.c) {          // 맞는 모드 → 피해
-      m.h = r2(m.h - 1);
+      m.h = r2(m.h - SHOT_DMG);
       m.f = (m.f || 0) + 1;
       if (m.h <= 0) {
         delete this.mons[s.hit];
@@ -89,7 +90,7 @@ export class HostSim {
         this.net.addScore(s.u, KINDS[m.k].pts);
       }
     } else {                    // 틀린 모드 → 괴물에게 이롭다 (회복 · 커짐 · 빨라짐)
-      m.h = r2(Math.min(m.mx * 1.5, m.h + 1));
+      m.h = r2(Math.min(m.mx * 1.5, m.h + SHOT_DMG));
       m.s = r2(Math.min(1.6, m.s + 0.06));
       m.sp = r2(Math.min(1.8, m.sp + 0.05));
       m.g = (m.g || 0) + 1;

@@ -69,9 +69,9 @@ if (params.get("showcase")) {
   view.setGame(clone(game));
   const R = game.round;
   view.setMonsters({
-    [`r${R}w1n0`]: { k: 2, c: 2, x: -6, z: 9, ry: 0.6, h: 4, mx: 4, s: 1, sp: 1, a: 0, w: 0, f: 0, g: 0 },
-    [`r${R}w1n1`]: { k: 1, c: 1, x: -1.5, z: 9.5, ry: 0.2, h: 7, mx: 7, s: 1, sp: 1, a: 0, w: 0, f: 0, g: 0 },
-    [`r${R}w1n2`]: { k: 0, c: 0, x: 3.5, z: 9, ry: -0.3, h: 14, mx: 14, s: 1, sp: 1, a: 1, w: 0, f: 0, g: 0 },
+    [`r${R}w1n0`]: { k: 2, c: 2, x: -6, z: 9, ry: 0.6, h: 40, mx: 40, s: 1, sp: 1, a: 0, w: 0, f: 0, g: 0 },
+    [`r${R}w1n1`]: { k: 1, c: 1, x: -1.5, z: 9.5, ry: 0.2, h: 50, mx: 70, s: 1, sp: 1, a: 0, w: 0, f: 0, g: 0 },
+    [`r${R}w1n2`]: { k: 0, c: 0, x: 3.5, z: 9, ry: -0.3, h: 170, mx: 140, s: 1, sp: 1, a: 1, w: 0, f: 0, g: 0 },
   });
 } else host.start({});
 
