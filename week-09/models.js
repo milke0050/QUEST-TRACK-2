@@ -322,6 +322,7 @@ export function makeMonster(kind) {
   hitbox.position.y = hb.y;
   hitbox.scale.set(1, hb.sy, hb.sz);
   inner.add(hitbox);
+  hitbox.raycast = () => {}; // 총알 판정에는 쓰지 않는다 (위치 계산용). 실제 몸 조각에 맞아야 한다.
 
   let color = kind, ph = Math.random() * 6, t = 0, w = 0, att = 0;
   return {
@@ -472,25 +473,6 @@ export function makeHpBar(color) {
     ctx.fillStyle = "#fff"; ctx.fillText(txt, 100, 21);
     tex.needsUpdate = true;
   };
-  sprite.dispose = () => { tex.dispose(); sprite.material.dispose(); };
-  return sprite;
-}
-
-/* ---------------- 떠오르는 피해 숫자 ---------------- */
-
-export function makeFloatText(text, css) {
-  const cv = document.createElement("canvas");
-  cv.width = 160; cv.height = 64;
-  const ctx = cv.getContext("2d");
-  ctx.font = "900 46px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.lineWidth = 7; ctx.strokeStyle = "rgba(0,0,0,.85)";
-  ctx.strokeText(text, 80, 34);
-  ctx.fillStyle = css; ctx.fillText(text, 80, 34);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, depthTest: false, transparent: true, toneMapped: false }));
-  sprite.scale.set(1.7, 0.68, 1);
-  sprite.renderOrder = 7;
   sprite.dispose = () => { tex.dispose(); sprite.material.dispose(); };
   return sprite;
 }

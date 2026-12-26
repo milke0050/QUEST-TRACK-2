@@ -6,7 +6,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { planetData, buildWorld, BASE_HALF, WORLD_R } from "./world.js";
-import { makeAstronaut, makeMonster, makeViewGun, makeLabel, makeHpBar, makeFloatText, barHeight, MODE_COLORS, MODE_NAMES, MODE_CSS, damp, dampAngle } from "./models.js";
+import { makeAstronaut, makeMonster, makeViewGun, makeLabel, makeHpBar, barHeight, MODE_COLORS, MODE_NAMES, MODE_CSS, damp, dampAngle } from "./models.js";
 import { WAVES } from "./host.js";
 
 const EYE = 1.62;
@@ -34,6 +34,7 @@ const HUD = `
     <div>점수: <b data-h="score">0</b></div>
     <ul class="people" data-h="people"></ul>
   </div>
+  <div class="dmg-layer" data-h="dmg"></div>
   <div class="cross" data-h="cross"></div>
   <div class="panel bl" data-h="role"></div>
   <div class="panel br modes" data-h="modes"></div>
@@ -99,6 +100,7 @@ export class Game {
     this.spawnKey = "";
     this.prevAccused = {}; this.prevWave = 0; this.prevBase = 100;
     this.world = null; this.planet = null;
+    this.dmgTexts = [];
     this.clock = new THREE.Clock();
     this.fxGeo = new THREE.IcosahedronGeometry(0.09, 0);
     this.beamGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
@@ -209,7 +211,7 @@ export class Game {
       let m = this.mons.get(id);
       if (!m) {
         const rig = makeMonster(d.k);
-        rig.hitbox.userData.monId = id;
+        rig.root.traverse((o) => { o.userData.monId = id; });
         rig.root.position.set(d.x, this.groundY(d.x, d.z), d.z);
         rig.root.rotation.y = d.ry;
         const bar = makeHpBar(d.c);
@@ -253,7 +255,6 @@ export class Game {
     }
     const to = new THREE.Vector3(s.tx, s.ty, s.tz);
     const mon = s.hit ? this.mons.get(s.hit) : null;
-    if (mon && !mon.dying) to.copy(mon.rig.hitbox.getWorldPosition(V()));
     this.beam(from, to, MODE_COLORS[s.m]);
     if (mon && !mon.dying) {
       if (s.m !== mon.rig.color && s.u === this.myUid) this.toast(`모드가 틀렸어요! ${MODE_NAMES[mon.rig.color]} 괴물이 더 강해졌어요`, "bad");
@@ -389,6 +390,7 @@ export class Game {
     this.updateRemote(dt);
     this.updateMonsters(dt);
     this.updateFx(dt);
+    this.updateDmgTexts(dt);
     this.updateTurrets(dt);
     this.world?.update(t, this.camera.position);
     this.hudT -= dt;
@@ -467,12 +469,14 @@ export class Game {
 
   fire() {
     const g = this.g;
+    this.camera.updateMatrixWorld(); // 이번 프레임에 돌린 시선 그대로 쏜다
     this.raycaster.setFromCamera({ x: 0, y: 0 }, this.camera);
     this.raycaster.far = 160;
-    const boxes = [];
-    for (const m of this.mons.values()) if (!m.dying) boxes.push(m.rig.hitbox);
-    const hits = this.raycaster.intersectObjects([...boxes, ...this.world.blockers], false);
-    const h = hits[0];
+    // 자동 보정 없음: 십자선이 괴물의 실제 몸(머리 · 몸통 · 다리 조각)에 닿아야 맞는다
+    const bodies = [];
+    for (const m of this.mons.values()) if (!m.dying) bodies.push(m.rig.inner);
+    const hits = this.raycaster.intersectObjects([...bodies, ...this.world.blockers], true);
+    const h = hits.find((x) => x.object.isMesh && x.object !== this.monHitbox(x.object));
     const end = h ? h.point : this.raycaster.ray.at(160, V());
     const id = h?.object.userData.monId || "";
     const o = this.gun.muzzle.getWorldPosition(V());
@@ -552,12 +556,37 @@ export class Game {
     this.fx.push({ kind: "beam", obj: outer, mats: [mat, coreMat], life: 0.16, max: 0.16 });
   }
 
+  monHitbox(obj) {
+    const m = this.mons.get(obj.userData.monId);
+    return m ? m.rig.hitbox : null;
+  }
+
+  // 피해 숫자: 3D 물체가 아니라 화면 위 글자. 괴물이 있는 자리에 뜨고, 멀든 가깝든 크기가 같다.
   floatText(m, text, css) {
-    const sp = makeFloatText(text, css);
-    const y = (m.rig.root.position.y || this.groundY(m.x, m.z)) + barHeight(m.rig.kind) * m.s + 0.35;
-    sp.position.set(m.x + (Math.random() - 0.5) * 0.6, y, m.z + (Math.random() - 0.5) * 0.6);
-    this.scene.add(sp);
-    this.fx.push({ kind: "text", obj: sp, mats: [sp.material], life: 0.9, max: 0.9, dispose: () => sp.dispose() });
+    const el = document.createElement("div");
+    el.className = "dmg";
+    el.textContent = text;
+    el.style.color = css;
+    this.h.dmg.append(el);
+    const y = (m.rig.root.position.y || this.groundY(m.x, m.z)) + barHeight(m.rig.kind) * m.s + 0.3;
+    this.dmgTexts.push({ el, pos: new THREE.Vector3(m.x, y, m.z), dx: (Math.random() - 0.5) * 36, life: 0.9, max: 0.9 });
+    while (this.dmgTexts.length > 40) this.dmgTexts.shift().el.remove();
+  }
+
+  updateDmgTexts(dt) {
+    const w = this.root.clientWidth, hgt = this.root.clientHeight, v = new THREE.Vector3();
+    for (let i = this.dmgTexts.length - 1; i >= 0; i--) {
+      const t = this.dmgTexts[i];
+      t.life -= dt;
+      if (t.life <= 0) { t.el.remove(); this.dmgTexts.splice(i, 1); continue; }
+      v.copy(t.pos).project(this.camera);
+      if (v.z > 1) { t.el.style.display = "none"; continue; }
+      const k = 1 - t.life / t.max;
+      const x = (v.x + 1) / 2 * w + t.dx, y = (1 - v.y) / 2 * hgt - k * 46;
+      t.el.style.display = "";
+      t.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      t.el.style.opacity = String(Math.min(1, t.life / 0.3));
+    }
   }
 
   burst(at, color, n, speed) {
@@ -578,7 +607,6 @@ export class Game {
       const f = this.fx[i];
       f.life -= dt;
       const k = Math.max(0, f.life / f.max);
-      if (f.kind === "text") f.obj.position.y += dt * 1.4;
       if (f.kind === "spark") {
         f.v.y -= 9 * dt;
         f.obj.position.addScaledVector(f.v, dt);
