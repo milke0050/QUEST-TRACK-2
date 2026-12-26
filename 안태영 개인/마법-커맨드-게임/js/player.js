@@ -171,6 +171,7 @@ function updatePlayer(G, dt) {
     p.x += mv.x * sp * dt; p.y += mv.y * sp * dt;
   }
   p.walking = !!(mv.x || mv.y) && !p.dash && p.dodgeT <= 0;
+  if (mv.x || mv.y) { p.mvx = mv.x; p.mvy = mv.y; }   // 걷는 방향 (그림 방향 고르기에 씀)
   if (p.walking) p.walkT = (p.walkT || 0) + dt;
   if (p.casting) { p.casting.t -= dt; if (p.casting.t <= 0) finishCast(G); }
   clampToRoom(p);

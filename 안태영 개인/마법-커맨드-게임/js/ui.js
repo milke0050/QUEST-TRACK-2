@@ -318,7 +318,8 @@ function drawPlayer(G) {
   ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, 18, 6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save();
   if (p.invuln > 0 && !p.dash && Math.floor(G.time * 20) % 2 === 0) ctx.globalAlpha = 0.45;   // 무적 깜빡임
-  drawHoodedMage(G, p, progress);
+  if (Sprites.ready('playerWalk')) drawPlayerSprite(G, p, progress);
+  else drawHoodedMage(G, p, progress);       // 그림을 아직 못 불러왔으면 예전 도형 그림
   ctx.restore();
   if (c) label(`파괴 ${Math.round(c.breakChance * 100)}%`, p.x, p.y - 92, 12, p.charm > 0 ? '#ffe9a8' : '#ffb0b0', 'center');
   if (p.charm > 0) {
@@ -332,6 +333,45 @@ function drawPlayer(G) {
   if (p.hourglass > 0) st.push(['⏳', '#ffd27f']);
   if (p.amplify) st.push(['💎', '#9ff']);
   st.forEach(([t, col], i) => label(t, p.x + (i - (st.length - 1) / 2) * 34, p.y - 108, 12, col, 'center'));
+}
+
+// 주인공 걷기 시트로 그리기
+//  걸을 때는 걷는 쪽을, 서 있거나 영창할 때는 조준하는 쪽을 본다 (위 · 아래 · 왼쪽 · 오른쪽).
+const PLAYER_SPRITE = {
+  scale: 0.58,                                    // 칸 154px → 화면에서 약 88px
+  rows: { down: 0, up: 1, left: 2, right: 3 },
+  skip: { 0: [7] },                               // 아래(앞) 줄 8번째 칸은 뒷모습이라 뺀다
+};
+function playerDir(p) {
+  const moving = p.walking && !p.casting;
+  const vx = moving ? (p.mvx || 0) : p.aim.x, vy = moving ? (p.mvy || 0) : p.aim.y;
+  if (Math.abs(vx) >= Math.abs(vy)) return vx < 0 ? 'left' : 'right';
+  return vy < 0 ? 'up' : 'down';
+}
+function drawPlayerSprite(G, p, progress) {
+  const s = SHEETS.playerWalk, P = PLAYER_SPRITE;
+  const dir = playerDir(p), row = P.rows[dir];
+  const list = [];
+  for (let i = 0; i < s.cols; i++) if (!(P.skip[row] || []).includes(i)) list.push(i);
+  const frame = p.walking ? list[Math.floor((p.walkT || 0) * s.fps) % list.length] : list[0];
+  const w = s.fw * P.scale, h = s.fh * P.scale;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  if (p.dash || p.dodgeT > 0) ctx.rotate(dir === 'left' ? -0.18 : 0.18);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';   // 줄여 그릴 때 픽셀이 들쭉날쭉하지 않게
+  if (p.vulnerable > 0) ctx.filter = 'hue-rotate(95deg) saturate(1.3)'; // 취약하면 붉게
+  ctx.drawImage(s.img, frame * s.fw, row * s.fh, s.fw, s.fh, -w / 2, -(s.fh - 2) * P.scale, w, h);
+  ctx.restore();
+  // 영창 중: 손끝의 빛 구슬 (예전 그림과 같은 신호)
+  const casting = !!p.casting || (p.circleR || 0) > 10;
+  if (casting) {
+    progress = Math.max(progress, Math.min(1, (p.circleR || 0) / 60));
+    const off = { right: [24, -36], left: [-24, -36], down: [12, -28], up: [-12, -44] }[dir];
+    ctx.save();
+    ctx.fillStyle = '#c8fff2'; ctx.shadowColor = '#4ff0d0'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(p.x + off[0], p.y + off[1], 3 + 2 * progress, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
 }
 
 // 후드 로브 마법사 (UI 그림의 주인공처럼). 오른쪽을 보는 모습으로 그리고, 왼쪽을 보면 뒤집는다.
