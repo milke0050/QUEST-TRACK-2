@@ -13,6 +13,7 @@ const Sound = {
     if (!this.bansheeEl) { this.bansheeEl = new Audio(this.BANSHEE_FILE); this.bansheeEl.preload = 'auto'; }
     if (!this.fireEl) { this.fireEl = new Audio(this.FIRE_FILE); this.fireEl.preload = 'auto'; }
     if (!this.windEl) { this.windEl = new Audio(this.WIND_FILE); this.windEl.preload = 'auto'; }
+    if (!this.boltEl) { this.boltEl = new Audio(this.BOLT_FILE); this.boltEl.preload = 'auto'; }
   },
 
   // freq: 높이, dur: 길이(초), type: 소리 모양, vol: 크기, slide: 끝으로 갈수록 바뀌는 높이
@@ -71,6 +72,17 @@ const Sound = {
     if (!this.windEl) { this.windEl = new Audio(this.WIND_FILE); this.windEl.preload = 'auto'; }
     const a = this.windEl.cloneNode();
     a.volume = this.WIND_VOLUME;
+    a.play().catch(() => {});
+  },
+  // 번개 기술 소리: assets/audio/lightning.mp3. 연달아 쓰면 겹쳐서 난다.
+  BOLT_FILE: 'assets/audio/lightning.mp3',
+  BOLT_VOLUME: 0.5,
+  boltEl: null,
+  lightning() {
+    if (this.muted) return;
+    if (!this.boltEl) { this.boltEl = new Audio(this.BOLT_FILE); this.boltEl.preload = 'auto'; }
+    const a = this.boltEl.cloneNode();
+    a.volume = this.BOLT_VOLUME;
     a.play().catch(() => {});
   },
   // 밴시 통곡 비명: assets/audio/banshee-skill.mp3 (5초).
