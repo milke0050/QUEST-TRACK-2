@@ -365,7 +365,11 @@ function drawPlayerSprite(G, p, progress) {
   const w = s.fw * P.scale, h = s.fh * P.scale;
   ctx.save();
   ctx.translate(p.x, p.y);
-  if (p.dash || p.dodgeT > 0) ctx.rotate(dir === 'left' ? -0.18 : 0.18);
+  // 대쉬 기울기: 옆으로 갈 때만 그쪽으로 기울고, 위아래로 갈 때는 똑바로
+  if (p.dash || p.dodgeT > 0) {
+    const vx = p.dash ? p.dash.vx : p.dodgeVX, vy = p.dash ? p.dash.vy : p.dodgeVY;
+    if (Math.abs(vx) > Math.abs(vy)) ctx.rotate(vx < 0 ? -0.18 : 0.18);
+  }
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';   // 줄여 그릴 때 픽셀이 들쭉날쭉하지 않게
   if (p.vulnerable > 0) ctx.filter = 'hue-rotate(95deg) saturate(1.3)'; // 취약하면 붉게
   ctx.drawImage(img, frame * s.fw, row * s.fh, s.fw, s.fh, -w / 2, -(s.fh - 2) * P.scale, w, h);
