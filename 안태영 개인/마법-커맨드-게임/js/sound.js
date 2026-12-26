@@ -49,8 +49,8 @@ const Sound = {
     a.volume = this.HURT_VOLUME;
     a.play().catch(() => this.beep(90, 0.22, 'sawtooth', 0.07, -40));
   },
-  // 밴시 보스 스킬 소리: assets/audio/banshee-skill.mp3 (5초).
-  // 스킬을 쓸 때마다 처음부터 다시 튼다 (겹쳐 틀면 소리가 쌓여서 시끄러움).
+  // 밴시 통곡 비명: assets/audio/banshee-skill.mp3 (5초).
+  // 통곡을 쓸 때마다 처음부터 다시 튼다 (겹쳐 틀면 소리가 쌓여서 시끄러움).
   BANSHEE_FILE: 'assets/audio/banshee-skill.mp3',
   BANSHEE_VOLUME: 0.6,
   bansheeEl: null,

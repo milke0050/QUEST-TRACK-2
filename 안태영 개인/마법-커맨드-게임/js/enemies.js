@@ -320,11 +320,11 @@ function bossDoAttack(G, e, atk) {
   const p = G.player;
   const aim = Math.atan2(p.y - e.y, p.x - e.x);
   const fan = (n, spread, speed, opt) => { for (let i = 0; i < n; i++) shootOrb(G, e, aim + (i - (n - 1) / 2) * spread, speed, opt); };
-  Sound.bansheeSkill();   // 밴시가 스킬을 쓸 때마다
   switch (atk) {
     case 'wail': {
       // 통곡: 영창 방해. 회피(무적) 중이면 피할 수 있다.
       Sound.wail();
+      Sound.bansheeSkill();   // 통곡 비명 (banshee-skill.mp3)
       G.wailFlash = 0.5;
       FX.ring(G, e.x, e.y, 400, '#ff6b6b');
       if (p.invuln > 0 || p.dash) { FX.text(G, p.x, p.y - 90, '통곡 회피!', '#9dffb0', 20); break; }
