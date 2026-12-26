@@ -445,7 +445,7 @@ export function makeHpBar(color) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true, toneMapped: false }));
-  sprite.scale.set(1.6, 0.32, 1);
+  sprite.scale.set(2.4, 0.48, 1);
   sprite.renderOrder = 6;
   const css = MODE_CSS[color] ?? "#fff";
   let last = "";
@@ -465,8 +465,8 @@ export function makeHpBar(color) {
     }
     ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(2, 4, 196, 32, 7); ctx.stroke();
-    ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.8)";
+    ctx.font = "bold 27px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.8)";
     const txt = `${Math.max(0, Math.round(h))} / ${mx}`;
     ctx.strokeText(txt, 100, 21);
     ctx.fillStyle = "#fff"; ctx.fillText(txt, 100, 21);
@@ -489,7 +489,7 @@ export function makeFloatText(text, css) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, depthTest: false, transparent: true, toneMapped: false }));
-  sprite.scale.set(1.1, 0.44, 1);
+  sprite.scale.set(1.7, 0.68, 1);
   sprite.renderOrder = 7;
   sprite.dispose = () => { tex.dispose(); sprite.material.dispose(); };
   return sprite;
@@ -504,7 +504,7 @@ export function makeLabel(text) {
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, transparent: true }));
-  sprite.scale.set(1.6, 0.4, 1);
+  sprite.scale.set(2.2, 0.55, 1);
   sprite.renderOrder = 5;
   let last = "";
   sprite.setText = (s) => {
