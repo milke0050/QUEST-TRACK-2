@@ -216,7 +216,7 @@ export class Game {
         rig.root.rotation.y = d.ry;
         const bar = makeHpBar(d.c);
         this.scene.add(rig.root, bar);
-        m = { id, rig, bar, x: d.x, z: d.z, ry: d.ry, s: d.s, dying: 0, h: d.h };
+        m = { id, rig, bar, x: d.x, z: d.z, ry: d.ry, s: d.s, dying: 0, h: d.h, hd: d.hd || 0 };
         this.mons.set(id, m);
         this.burst(new THREE.Vector3(d.x, this.groundY(d.x, d.z) + 1, d.z), MODE_COLORS[d.c], 12, 2);
       }
@@ -224,9 +224,12 @@ export class Game {
       m.d = d;
       m.rig.setColor(d.c);
       // 서버 체력이 바뀌면 그 차이를 숫자로 띄운다 (두 화면이 같은 값)
+      const head = (d.hd || 0) > m.hd;
+      m.hd = d.hd || 0;
+      if (head) this.floatText(m, "헤드샷!", "#ffd84a", -34);
       if (d.h !== m.h) {
         const diff = Math.round((d.h - m.h) * 10) / 10;
-        if (diff < 0) this.floatText(m, `-${-diff}`, "#ffffff");
+        if (diff < 0) this.floatText(m, `-${-diff}`, head ? "#ffd84a" : "#ffffff");
         else if (diff > 0) this.floatText(m, `+${diff}`, "#c98bff");
         m.h = d.h;
       }
@@ -479,8 +482,9 @@ export class Game {
     const h = hits.find((x) => x.object.isMesh && x.object !== this.monHitbox(x.object));
     const end = h ? h.point : this.raycaster.ray.at(160, V());
     const id = h?.object.userData.monId || "";
+    const hs = id && h.object.userData.head ? 1 : 0;   // 머리 조각에 맞았나
     const o = this.gun.muzzle.getWorldPosition(V());
-    this.cb.shoot({ r: g.round, m: this.mode, ox: r2(o.x), oy: r2(o.y), oz: r2(o.z), tx: r2(end.x), ty: r2(end.y), tz: r2(end.z), hit: id });
+    this.cb.shoot({ r: g.round, m: this.mode, ox: r2(o.x), oy: r2(o.y), oz: r2(o.z), tx: r2(end.x), ty: r2(end.y), tz: r2(end.z), hit: id, hs });
     this.recoil = 1;
     this.gun.flash();
   }
@@ -562,14 +566,14 @@ export class Game {
   }
 
   // 피해 숫자: 3D 물체가 아니라 화면 위 글자. 괴물이 있는 자리에 뜨고, 멀든 가깝든 크기가 같다.
-  floatText(m, text, css) {
+  floatText(m, text, css, lift = 0) {
     const el = document.createElement("div");
     el.className = "dmg";
     el.textContent = text;
     el.style.color = css;
     this.h.dmg.append(el);
     const y = (m.rig.root.position.y || this.groundY(m.x, m.z)) + barHeight(m.rig.kind) * m.s + 0.3;
-    this.dmgTexts.push({ el, pos: new THREE.Vector3(m.x, y, m.z), dx: (Math.random() - 0.5) * 36, life: 0.9, max: 0.9 });
+    this.dmgTexts.push({ el, pos: new THREE.Vector3(m.x, y, m.z), dx: lift ? 0 : (Math.random() - 0.5) * 36, lift, life: 0.9, max: 0.9 });
     while (this.dmgTexts.length > 40) this.dmgTexts.shift().el.remove();
   }
 
@@ -582,7 +586,7 @@ export class Game {
       v.copy(t.pos).project(this.camera);
       if (v.z > 1) { t.el.style.display = "none"; continue; }
       const k = 1 - t.life / t.max;
-      const x = (v.x + 1) / 2 * w + t.dx, y = (1 - v.y) / 2 * hgt - k * 46;
+      const x = (v.x + 1) / 2 * w + t.dx, y = (1 - v.y) / 2 * hgt - k * 46 + t.lift;
       t.el.style.display = "";
       t.el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       t.el.style.opacity = String(Math.min(1, t.life / 0.3));

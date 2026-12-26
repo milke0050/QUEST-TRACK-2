@@ -9,6 +9,7 @@ export const KINDS = [
 ];
 export const WAVES = 10;
 export const SHOT_DMG = 10;     // 맞는 모드 한 발 피해 (틀린 모드면 그만큼 회복)
+export const HEAD_MULT = 2;     // 머리에 맞으면 피해 2배
 export const DURATION = 180000;  // 한 판 3분
 export const ACCUSE_COST = 30;   // 잘못 지목하면 기지 -30%
 const SPAWN_R = 62;
@@ -82,8 +83,9 @@ export class HostSim {
     const m = this.mons[s.hit];
     if (!m) return;
     if (s.m === m.c) {          // 맞는 모드 → 피해
-      m.h = r2(m.h - SHOT_DMG);
+      m.h = r2(m.h - SHOT_DMG * (s.hs ? HEAD_MULT : 1));
       m.f = (m.f || 0) + 1;
+      if (s.hs) m.hd = (m.hd || 0) + 1;     // 헤드샷 횟수 (화면에 "헤드샷!" 띄우는 데 씀)
       if (m.h <= 0) {
         delete this.mons[s.hit];
         delete this.meta[s.hit];
@@ -116,7 +118,7 @@ export class HostSim {
       a += 0.35;
     }
     const K = KINDS[q.k];
-    this.mons[q.id] = { k: q.k, c: q.k, x: r2(x), z: r2(z), ry: r2(Math.atan2(-x, -z)), h: K.hp, mx: K.hp, s: 1, sp: 1, a: 0, w: 0, f: 0, g: 0 };
+    this.mons[q.id] = { k: q.k, c: q.k, x: r2(x), z: r2(z), ry: r2(Math.atan2(-x, -z)), h: K.hp, mx: K.hp, s: 1, sp: 1, a: 0, w: 0, f: 0, g: 0, hd: 0 };
     this.meta[q.id] = { next: now + 5000 + Math.random() * 6000 };
   }
 

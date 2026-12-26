@@ -161,6 +161,7 @@ function spider(root, skin, glow, dark) {
       legs.push({ swing, lift, off: (i % 2 ? Math.PI : 0) + (s > 0 ? 0 : Math.PI), front: i === 0 });
     }
   }
+  head.traverse((o) => { o.userData.head = true; }); // 헤드샷 판정용
   return {
     rate: 7,
     pose(ph, w, att, t) {
@@ -224,6 +225,7 @@ function hound(root, skin, glow, dark) {
     tail.push(parent);
     parent = joint(parent, 0, -0.05, -0.32);
   }
+  head.traverse((o) => { o.userData.head = true; }); // 헤드샷 판정용
   return {
     rate: 6,
     pose(ph, w, att, t) {
@@ -278,6 +280,7 @@ function golem(root, skin, glow, dark) {
     add(kn, new THREE.BoxGeometry(0.5, 0.18, 0.7), dark, 0, -0.6, 0.1);
     legs.push({ th, kn, off: s > 0 ? 0 : Math.PI });
   }
+  head.traverse((o) => { o.userData.head = true; }); // 헤드샷 판정용
   return {
     rate: 3.2,
     pose(ph, w, att, t) {
