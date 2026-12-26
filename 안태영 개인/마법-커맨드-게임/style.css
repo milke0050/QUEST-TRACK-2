@@ -156,6 +156,8 @@ body, button, #overlay { font-family: 'Galmuri11', 'Malgun Gothic', 'Apple SD Go
   background: linear-gradient(#4a8c22, #3f7c1c 55%, #2a5512 80%, #18320a); opacity: .96;
 }
 .shop-goblin.blink .shop-lid { display: block; }
+/* 고블린 동전 던지기: 왼쪽을 통째로 덮는 16프레임 (평소에는 숨김) */
+.shop-coin { position: absolute; left: 0; top: 0; height: 100%; z-index: 2; opacity: 0; background-repeat: no-repeat; background-position: 0 0; pointer-events: none; }
 #shopDust { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .shop-dust { position: absolute; width: .35cqh; height: .35cqh; background: #ffd9a0; box-shadow: 0 0 .5cqh #ffb060; }
 #shopSlots { position: absolute; inset: 0; z-index: 4; }

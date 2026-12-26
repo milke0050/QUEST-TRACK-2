@@ -10,6 +10,9 @@
  *   - shop_goblin_parts.png : 위 그림에서 배경과 같은 부분(벽)을 투명하게 지운 것 — 화면에는 이걸 쓴다.
  *                       프레임이 바뀌어도 벽은 배경 그림 그대로라서 일렁이지 않는다
  *   두 그림 모두 가로 1600px 기준으로 부드럽게 키우고 윤곽을 선명하게 했다.
+ *   - shop_goblin_coin.png : 동전 던지기 16프레임 (원본: assets/reference/shop-goblin-coin-sheet-original.png, 4×4 칸).
+ *                       칸마다 왼쪽(고블린·나무상자·통·횃불)만 잘라 오른쪽 끝을 부드럽게 투명하게 했다.
+ *                       배경 위 왼쪽에 통째로 덮어서 몇 초마다 한 번 재생한다                  [E]
  *  움직임
  *   - 프레임은 겹치지 않고 딱 끊어 바꾸고, 가까운 자세끼리 잇는다                       [C]
  *   - 눈 깜빡임 · 횃불 불빛 깜빡임 · 떠다니는 먼지 (코드로 만든 작은 움직임)             [D]
@@ -35,6 +38,8 @@ const SHOP_SCENE = {
     [[94, 59, 17, 10], [126, 61, 8, 8]],
   ],
   torches: [[16, 46], [270, 45]],              // 횃불 불꽃 가운데
+  // 동전 던지기 [E]: 왼쪽 0 ~ w 까지 덮는다. every = 다음 던지기까지 [최소, 최대] 초, fade = 나타나고 사라지는 시간
+  coin: { src: 'assets/images/shop_goblin_coin.png', frames: 16, fps: 10, w: 255.8, first: [3, 5], every: [8, 12], fade: 0.15 },
   // 계산대 상자 5칸 (x, y, 너비, 높이)
   boxes: [[318, 182, 45, 43], [386, 182, 45, 43], [454, 183, 45, 43], [524, 183, 45, 42], [593, 182, 45, 43]],
 };
@@ -48,6 +53,7 @@ const Shop = {
   blinkIn: 2, blinkT: 0,  // 다음 눈 깜빡임까지 남은 시간 / 감고 있는 시간
   flickerT: 0,
   dust: [],
+  coinIn: 4, coinT: -1,   // 다음 동전 던지기까지 남은 시간 / 던지는 중이면 0부터 흐른 시간
 
   items() { return G.room.props.filter(p => p.kind === 'shop'); },
   pct(v, total) { return (v / total * 100).toFixed(3) + '%'; },
@@ -58,6 +64,8 @@ const Shop = {
     G.banner = null;
     this.sel = 0; this.seqI = 0; this.seqT = 0; this.reaction = null; this.shown = -1;
     this.time = 0; this.blinkIn = 1.5 + Math.random() * 2; this.blinkT = 0;
+    const C = SHOP_SCENE.coin;
+    this.coinIn = C.first[0] + Math.random() * (C.first[1] - C.first[0]); this.coinT = -1;
     this.msg = '"어서 와, 마법사. 좋은 물건 많아."'; this.msgColor = '#b6f07a';
     Music.play('shop');   // 상점 BGM (Goblin Market Menu)
     this.build();
@@ -78,6 +86,7 @@ const Shop = {
         <div class="shop-goblin" id="shopGoblin" style="left:${P(gx, S.fw)};top:${P(gy, S.fh)};width:${P(gw, S.fw)};height:${P(gh, S.fh)};background-image:url('${S.goblin}')">
           <i class="shop-lid" id="shopLid0"></i><i class="shop-lid" id="shopLid1"></i>
         </div>
+        <div class="shop-coin" id="shopCoin" style="width:${P(S.coin.w, S.fw)};background-image:url('${S.coin.src}');background-size:${S.coin.frames * 100}% 100%"></div>
         <div id="shopDust"></div>
         <div id="shopSlots"></div>
       </div>
@@ -189,6 +198,24 @@ const Shop = {
       });
     }
 
+    // [E] 동전 던지기: 몇 초마다 한 번, 16프레임을 재생하고 다시 원래 고블린으로
+    const C = S.coin, coin = document.getElementById('shopCoin');
+    if (this.coinT < 0) {
+      if ((this.coinIn -= dt) <= 0) this.coinT = 0;
+    }
+    if (this.coinT >= 0) {
+      this.coinT += dt;
+      const playT = this.coinT - C.fade, len = C.frames / C.fps;
+      const cf = Math.max(0, Math.min(C.frames - 1, Math.floor(playT * C.fps)));
+      const op = Math.min(1, this.coinT / C.fade, (len + 2 * C.fade - this.coinT) / C.fade);
+      coin.style.opacity = Math.max(0, op).toFixed(2);
+      coin.style.backgroundPosition = `${(cf / (C.frames - 1) * 100).toFixed(3)}% 0`;
+      if (this.coinT >= len + 2 * C.fade) {
+        coin.style.opacity = 0; this.coinT = -1;
+        this.coinIn = C.every[0] + Math.random() * (C.every[1] - C.every[0]);
+      }
+    }
+
     // [D] 먼지
     for (const d of this.dust) {
       d.life += dt; d.x += d.vx * dt; d.y += d.vy * dt;
@@ -254,3 +281,4 @@ function shopIcon(it) {
 // 그림 미리 불러오기 (상점에 처음 들어갈 때 깜빡이지 않게)
 new Image().src = SHOP_SCENE.bg;
 new Image().src = SHOP_SCENE.goblin;
+new Image().src = SHOP_SCENE.coin.src;
