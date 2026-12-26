@@ -10,6 +10,7 @@ const Sound = {
     if (this.ctx) return;
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
     if (!this.hurtEl) { this.hurtEl = new Audio(this.HURT_FILE); this.hurtEl.preload = 'auto'; } // 첫 피격 때 늦지 않게 미리 불러 둔다
+    if (!this.bansheeEl) { this.bansheeEl = new Audio(this.BANSHEE_FILE); this.bansheeEl.preload = 'auto'; }
   },
 
   // freq: 높이, dur: 길이(초), type: 소리 모양, vol: 크기, slide: 끝으로 갈수록 바뀌는 높이
@@ -47,6 +48,19 @@ const Sound = {
     const a = this.hurtEl.cloneNode();   // 연달아 맞아도 겹쳐서 날 수 있게 복사해서 튼다
     a.volume = this.HURT_VOLUME;
     a.play().catch(() => this.beep(90, 0.22, 'sawtooth', 0.07, -40));
+  },
+  // 밴시 보스 스킬 소리: assets/audio/banshee-skill.mp3 (5초).
+  // 스킬을 쓸 때마다 처음부터 다시 튼다 (겹쳐 틀면 소리가 쌓여서 시끄러움).
+  BANSHEE_FILE: 'assets/audio/banshee-skill.mp3',
+  BANSHEE_VOLUME: 0.6,
+  bansheeEl: null,
+  bansheeSkill() {
+    if (this.muted) return;
+    if (!this.bansheeEl) { this.bansheeEl = new Audio(this.BANSHEE_FILE); this.bansheeEl.preload = 'auto'; }
+    const a = this.bansheeEl;
+    a.volume = this.BANSHEE_VOLUME;
+    a.currentTime = 0;
+    a.play().catch(() => {});
   },
   shatter() { [1400, 900, 600, 300].forEach((f, i) => this.later(i * 40, () => this.beep(f, 0.08, 'sawtooth', 0.05))); },
   tick()    { this.beep(1500, 0.025, 'sine', 0.03); },
