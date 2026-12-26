@@ -40,6 +40,7 @@
   - `again/{uid}`: "한 판 더"를 누른 판 번호
 - 서버가 받아 준 값만 보이게: 판·자리·점수·한 판 더는 트랜잭션(서버 확인 뒤 반영), 내 총알과 호스트의 괴물은 서버가 받아 준 뒤에 그린다. 내 1인칭 카메라만 내 입력대로 바로 움직인다.
 - 파일: room.js(Firebase 와 주고받는 코드는 모두 여기) · app.js(방 화면 · 자리/호스트/시작 정하기) · play.js(3D 화면 · HUD) · host.js(괴물 계산) · world.js(시드로 행성) · models.js(모델 · 리깅 · 애니메이션) · style.css · database.rules.json(선생님 보안 규칙, 고치지 않음)
+- 총소리: sounds/shot.mp3. 내가 쏘면 누르는 순간 바로 나고, 친구가 쏜 소리는 서버가 받아 준 총알이 올 때 거리만큼 작게 난다.
 - preview.html: 로그인 없이 3D 화면만 혼자 보는 곳 (봇이 친구 자리). `?seed=숫자` `?alien=me|bot|none` `?bot=off` `?watch=1` `?showcase=1`
 
 ## 알려 둔 한계

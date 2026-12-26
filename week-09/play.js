@@ -10,6 +10,38 @@ import { makeAstronaut, makeMonster, makeViewGun, makeLabel, makeHpBar, barHeigh
 import { WAVES } from "./host.js";
 
 const EYE = 1.62;
+
+/* ---------- 총소리 (sounds/shot.mp3) ---------- */
+// 브라우저는 사용자가 한 번 클릭해야 소리를 낼 수 있어서, 첫 클릭 때 소리 장치를 켠다.
+const sound = {
+  ctx: null, buf: null, loading: null,
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.loading = fetch(new URL("./sounds/shot.mp3", import.meta.url))
+        .then((r) => r.arrayBuffer())
+        .then((b) => this.ctx.decodeAudioData(b))
+        .then((buf) => { this.buf = buf; })
+        .catch((e) => console.warn("총소리를 불러오지 못했어요", e));
+    }
+    if (this.ctx.state === "suspended") this.ctx.resume();
+  },
+  // volume 0~1. 같은 소리가 지루하지 않게 높낮이를 살짝 바꾼다.
+  shot(volume = 1) {
+    if (!this.ctx || !this.buf || volume <= 0.01) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buf;
+    src.playbackRate.value = 0.94 + Math.random() * 0.12;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.55 * volume;
+    src.connect(gain).connect(this.ctx.destination);
+    src.start();
+  },
+};
+window.addEventListener("pointerdown", () => sound.unlock(), { capture: true });
+window.addEventListener("keydown", () => sound.unlock(), { capture: true });
 const FIRE_GAP = 0.2;
 const r2 = (n) => Math.round(n * 100) / 100;
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -255,6 +287,8 @@ export class Game {
       const r = this.remote.get(s.u);
       from = r ? r.rig.muzzle.getWorldPosition(V()) : new THREE.Vector3(s.ox, s.oy, s.oz);
       r?.rig.recoil();
+      const dist = from.distanceTo(this.camera.position);
+      sound.shot(Math.max(0, 1 - dist / 70) * 0.8);
     }
     const to = new THREE.Vector3(s.tx, s.ty, s.tz);
     const mon = s.hit ? this.mons.get(s.hit) : null;
@@ -487,6 +521,7 @@ export class Game {
     this.cb.shoot({ r: g.round, m: this.mode, ox: r2(o.x), oy: r2(o.y), oz: r2(o.z), tx: r2(end.x), ty: r2(end.y), tz: r2(end.z), hit: id, hs });
     this.recoil = 1;
     this.gun.flash();
+    sound.shot(1);
   }
 
   updateRemote(dt) {
