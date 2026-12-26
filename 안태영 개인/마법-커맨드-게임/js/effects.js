@@ -266,6 +266,7 @@ function castEffect(G, spell, power, opts = {}) {
 
   if (spell.id === 'fireball' || spell.id === 'ember') Sound.fireball();   // 화염구 · 불씨 소리
   if (spell.id === 'gust' || spell.id === 'galeblade') Sound.windBlade();  // 바람칼 · 질풍 베기(바람 돌진) 소리
+  if (spell.id === 'droplet' || spell.id === 'tidal') Sound.water();        // 물방울 · 빙결 해일 소리
   if (spell.element === 'electric' && !opts.isCombo) Sound.lightning();     // 번개 기술 (스파크·번개 강타·연쇄 번개·전하 분열·뇌신의 심판)
   switch (spell.shape) {
     case 'bolt':
