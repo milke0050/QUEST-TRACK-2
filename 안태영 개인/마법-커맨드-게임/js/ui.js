@@ -337,13 +337,12 @@ function drawPlayer(G) {
 
 // 주인공 걷기 시트로 그리기
 //  걸을 때는 걷는 쪽을, 영창할 때는 조준하는 쪽을 본다 (위 · 아래 · 왼쪽 · 오른쪽).
-//  아무 키도 안 누르고 서 있으면 정면의 가만히 선 그림(playerIdle).
+//  아무 키도 안 누르고 서 있으면 정면 줄 1번째 칸.
 const PLAYER_SPRITE = {
   scale: 0.59,                                    // 칸 150px → 화면에서 약 88px
   rows: { down: 0, up: 1, left: 2, right: 3 },
   // 다리가 3개로 보이는 칸은 걷기에서 뺀다 (0부터 센 칸 번호)
   skip: { 0: [2, 3, 5, 6, 8], 1: [5, 6, 12], 2: [5, 12] },
-  // 아무 키도 안 누를 때: 서 있기 그림(playerIdle). 그 그림이 없으면 정면 줄 1번째 칸
 };
 function playerDir(p) {
   const moving = p.walking && !p.casting;
@@ -357,11 +356,10 @@ function drawPlayerSprite(G, p, progress) {
   const list = [];
   for (let i = 0; i < s.cols; i++) if (!(P.skip[P.rows[dir]] || []).includes(i)) list.push(i);
   const casting = !!p.casting || (p.circleR || 0) > 10;
-  let row = P.rows[dir], frame, img = s.img;
+  let row = P.rows[dir], frame;
   if (p.walking) frame = list[Math.floor((p.walkT || 0) * s.fps) % list.length];
   else if (casting || p.dash || p.dodgeT > 0) frame = list[0];
-  else if (Sprites.ready('playerIdle')) { img = SHEETS.playerIdle.img; row = 0; frame = 0; }   // 가만히 서 있음
-  else { row = P.rows.down; frame = 0; }
+  else { row = P.rows.down; frame = 0; }                    // 가만히 서 있음: 정면 1번째 칸
   const w = s.fw * P.scale, h = s.fh * P.scale;
   ctx.save();
   ctx.translate(p.x, p.y);
@@ -372,7 +370,7 @@ function drawPlayerSprite(G, p, progress) {
   }
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';   // 줄여 그릴 때 픽셀이 들쭉날쭉하지 않게
   if (p.vulnerable > 0) ctx.filter = 'hue-rotate(95deg) saturate(1.3)'; // 취약하면 붉게
-  ctx.drawImage(img, frame * s.fw, row * s.fh, s.fw, s.fh, -w / 2, -(s.fh - 2) * P.scale, w, h);
+  ctx.drawImage(s.img, frame * s.fw, row * s.fh, s.fw, s.fh, -w / 2, -(s.fh - 2) * P.scale, w, h);
   ctx.restore();
   // 영창 중: 손끝의 빛 구슬 (예전 그림과 같은 신호)
   if (casting) {
