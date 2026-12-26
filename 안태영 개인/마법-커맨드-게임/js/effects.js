@@ -275,20 +275,20 @@ function castEffect(G, spell, power, opts = {}) {
     case 'blast': {
       const t = targetPoint(spell.dist);
       const r = spell.radius * areaMul;
-      const anim = spell.element === 'fire' &&
+      const anim = spell.element === 'fire' && !spell.fx &&
         playAnim(G, 'fireBomb', t.x, t.y - 20, { scale: r * 2 / 58, chargeTime: spell.delay, chargeFrames: 7 });
-      G.shots.push({ kind: 'blast', x: t.x, y: t.y, r, t: spell.delay, max: spell.delay, color, anim, ...src });
+      G.shots.push({ kind: 'blast', x: t.x, y: t.y, r, t: spell.delay, max: spell.delay, color, anim, sprite: spell.fx || null, ...src });
       break;
     }
     case 'wave':
       G.shots.push({ kind: 'wave', x: hx, y: hy, vx: ax * spell.speed, vy: ay * spell.speed, r: spell.w / 2 * areaMul, life: spell.life, max: spell.life,
-        multiHit: spell.multiHit || 0, hitTimes: new Map(), color, ground: true, puddle: !!spell.puddle, puddleT: 0, cutBullets: !!spell.cutBullets, ...src });
+        multiHit: spell.multiHit || 0, hitTimes: new Map(), color, ground: true, sprite: spell.fx || null, puddle: !!spell.puddle, puddleT: 0, cutBullets: !!spell.cutBullets, ...src });
       break;
     case 'zone': {
       const t = spell.dist === 0 ? { x: p.x, y: p.y } : targetPoint(spell.dist);
       G.shots.push({ kind: 'zone', x: t.x, y: t.y, r: spell.radius * areaMul, life: spell.life, max: spell.life, tick: spell.tick, timer: 0,
         pull: spell.pull || 0, push: spell.push || 0, follow: spell.dist === 0, slowBullets: !!spell.slowBullets, color,
-        sprite: spell.element === 'water' ? 'waterZone' : null, ...src });
+        sprite: spell.fx || (spell.element === 'water' ? 'waterZone' : null), ...src });
       break;
     }
     case 'strike': {
@@ -407,8 +407,9 @@ function updateShots(G, dt) {
         s.t -= dt;
         if (s.t <= 0) {
           hitCircle(G, s.x, s.y, s.r, s);
-          FX.burst(G, s.x, s.y - 20, s.color, s.anim ? 14 : 30, 380);
-          if (!s.anim) FX.ring(G, s.x, s.y, s.r, s.color);
+          const pillar = s.sprite && playAnim(G, s.sprite, s.x, s.y + 6, { scale: s.r * 1.7 / 110 });   // 화염 기둥: 솟아오르는 불기둥
+          FX.burst(G, s.x, s.y - 20, s.color, s.anim || pillar ? 14 : 30, 380);
+          if (!s.anim && !pillar) FX.ring(G, s.x, s.y, s.r, s.color);
           G.shake = Math.max(G.shake, 6);
           Sound.boom();
           s.dead = true;
@@ -525,7 +526,10 @@ function drawFloorShots(ctx, G) {
   }
   for (const s of G.shots) {
     ctx.save();
-    if (s.kind === 'zone' && s.sprite && Sprites.ready(s.sprite)) {
+    if (s.kind === 'zone' && FX8[s.sprite] && Sprites.ready(s.sprite)) {
+      // 8칸 장판 그림 (폭염진 · 소용돌이): 그림 속 지름(dia px)이 장판 지름의 1.1배가 되도록
+      Sprites.drawFrame(ctx, s.sprite, fx8Frame(s), s.x, s.y, { scale: s.r * 2.2 / FX8[s.sprite].dia });
+    } else if (s.kind === 'zone' && s.sprite && Sprites.ready(s.sprite)) {
       // 그림 장판: 링 너비(시트 속 약 350px)가 장판 지름의 1.15배가 되도록
       Sprites.drawFrame(ctx, s.sprite, zoneFrame(s), s.x, s.y, { scale: s.r * 2.3 / 350 });
     } else if (s.kind === 'zone') {
@@ -551,6 +555,12 @@ function drawFloorShots(ctx, G) {
       ctx.setLineDash([]);
       ctx.fillStyle = s.color; ctx.globalAlpha = 0.1 + 0.2 * k;
       ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r * k, s.r * 0.8 * k, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (s.kind === 'wave' && FX8[s.sprite] && Sprites.ready(s.sprite)) {
+      // 물결·빙결 해일·회오리: 옆에서 본 그림이라 돌리지 않고, 왼쪽으로 가면 좌우만 뒤집는다
+      const k = FX8[s.sprite];
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath(); ctx.ellipse(s.x, s.y + 2, s.r * 1.1, s.r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+      Sprites.drawFrame(ctx, s.sprite, fx8Frame(s), s.x, s.y + s.r * 0.3, { scale: s.r * 2.2 / k.dia, flip: s.vx < 0 ? -1 : 1, alpha: Math.min(1, s.life / 0.2) });
     } else if (s.kind === 'wave') {
       const a = Math.atan2(s.vy, s.vx);
       ctx.translate(s.x, s.y); ctx.rotate(a);
@@ -566,6 +576,23 @@ function drawFloorShots(ctx, G) {
     }
     ctx.restore();
   }
+}
+
+// ---------- 8칸 마법 그림 (폭염진·소용돌이·물결·회오리) ----------
+//  dia: 그림 속 효과 폭(px) · inN: 처음 생겨나는 칸 수 · loop: 반복하는 칸 [시작, 끝] · out: 사라지는 칸 [시작, 끝]
+const FX8 = {
+  infernoRing: { dia: 140, inN: 2, loop: [2, 4], out: [5, 7] },
+  whirlFx:     { dia: 120, inN: 2, loop: [2, 5], out: [6, 7] },
+  tideWave:    { dia: 135, inN: 3, loop: [3, 6], out: [7, 7] },
+  tornadoFx:   { dia: 105, inN: 1, loop: [1, 6], out: [7, 7] },
+};
+function fx8Frame(s) {
+  const k = FX8[s.sprite], fps = SHEETS[s.sprite].fps, age = s.max - s.life;
+  const outN = k.out[1] - k.out[0] + 1, OUT = outN / fps;
+  if (s.life < OUT) return Math.min(k.out[1], k.out[0] + Math.floor((OUT - s.life) * fps));
+  if (age < k.inN / fps) return Math.floor(age * fps);
+  const n = k.loop[1] - k.loop[0] + 1;
+  return k.loop[0] + Math.floor(age * fps - k.inN) % n;
 }
 
 // ---------- 물 장판 그림: 몇 번째 프레임? ----------

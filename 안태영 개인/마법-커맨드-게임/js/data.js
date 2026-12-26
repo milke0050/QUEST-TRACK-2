@@ -65,20 +65,20 @@ const SPELLS = [
   // ---- 불: 지속 피해·폭발·화상·확산 ----
   { id:'ember',      name:'불씨',      element:'fire', rarity:'common',    cmd:[2],           shape:'bolt',  dmg:10, speed:620, size:10, fxScale:1.5, status:{ burn:1.5 }, desc:'작은 불꽃. 화상 +1.5.' },
   { id:'fireball',   name:'화염구',    element:'fire', rarity:'uncommon',  cmd:[2,6],         shape:'bolt',  dmg:14, speed:520, size:18, explode:80, status:{ burn:2 }, desc:'닿으면 폭발하는 불덩이. 화상 +2.' },
-  { id:'flamepillar',name:'화염 기둥', element:'fire', rarity:'rare',      cmd:[6,2,6],       shape:'blast', dmg:18, dist:240, radius:80, delay:0.25, status:{ burn:3 }, desc:'적 발밑에서 불기둥이 솟는다. 화상 +3.' },
-  { id:'inferno',    name:'폭염진',    element:'fire', rarity:'epic',      cmd:[4,2,6,2,6],   shape:'zone',  dmg:7,  dist:220, radius:130, life:3, tick:0.3, status:{ burn:1 }, desc:'불타는 마법진 3초. 밟은 적의 화상이 계속 쌓인다.' },
+  { id:'flamepillar',name:'화염 기둥', element:'fire', rarity:'rare',      cmd:[6,2,6],       shape:'blast', fx:'firePillar', dmg:18, dist:240, radius:80, delay:0.25, status:{ burn:3 }, desc:'적 발밑에서 불기둥이 솟는다. 화상 +3.' },
+  { id:'inferno',    name:'폭염진',    element:'fire', rarity:'epic',      cmd:[4,2,6,2,6],   shape:'zone',  fx:'infernoRing', dmg:7,  dist:220, radius:130, life:3, tick:0.3, status:{ burn:1 }, desc:'불타는 마법진 3초. 밟은 적의 화상이 계속 쌓인다.' },
   { id:'sunfall',    name:'태양 낙하', element:'fire', rarity:'legendary', cmd:[2,6,2,6,8,8], shape:'blast', dmg:34, dist:280, radius:170, delay:0.6, status:{ burn:6 }, desc:'하늘에서 작은 태양이 떨어진다. 화상 +6.' },
 
   // ---- 물: 젖음·둔화·범위·물웅덩이 ----
   { id:'droplet',    name:'물방울',    element:'water', rarity:'common',   cmd:[4],           shape:'bolt',  dmg:7,  speed:560, size:11, status:{ wet:1 }, desc:'적을 적신다(젖음 1). 젖은 적은 느려지고 더 아프다.' },
-  { id:'wave',       name:'물결',      element:'water', rarity:'uncommon', cmd:[2,4],         shape:'wave',  dmg:10, speed:420, w:70, life:1.3, puddle:true, status:{ wet:2, slow:1.5 }, desc:'밀려가는 물결. 젖음 2 + 둔화. 지나간 자리에 물웅덩이.' },
-  { id:'whirlpool',  name:'소용돌이',  element:'water', rarity:'rare',     cmd:[6,2,4],       shape:'zone',  dmg:5,  dist:200, radius:115, life:3, tick:0.35, pull:130, status:{ wet:1, slow:1 }, desc:'적을 끌어당기는 소용돌이.' },
-  { id:'tidal',      name:'빙결 해일', element:'water', rarity:'epic',     cmd:[6,2,4,2,4],   shape:'wave',  dmg:22, speed:380, w:150, life:2.0, status:{ wet:3, freeze:1.5 }, desc:'거대한 파도가 적을 얼린다.' },
+  { id:'wave',       name:'물결',      element:'water', rarity:'uncommon', cmd:[2,4],         shape:'wave',  fx:'tideWave', dmg:10, speed:420, w:70, life:1.3, puddle:true, status:{ wet:2, slow:1.5 }, desc:'밀려가는 물결. 젖음 2 + 둔화. 지나간 자리에 물웅덩이.' },
+  { id:'whirlpool',  name:'소용돌이',  element:'water', rarity:'rare',     cmd:[6,2,4],       shape:'zone',  fx:'whirlFx', dmg:5,  dist:200, radius:115, life:3, tick:0.35, pull:130, status:{ wet:1, slow:1 }, desc:'적을 끌어당기는 소용돌이.' },
+  { id:'tidal',      name:'빙결 해일', element:'water', rarity:'epic',     cmd:[6,2,4,2,4],   shape:'wave',  fx:'tideWave', dmg:22, speed:380, w:150, life:2.0, status:{ wet:3, freeze:1.5 }, desc:'거대한 파도가 적을 얼린다.' },
   { id:'abyss',      name:'심연의 감옥', element:'water', rarity:'legendary', cmd:[4,2,6,2,4,4], shape:'zone', dmg:10, dist:0, radius:240, life:4, tick:0.4, pull:90, slowBullets:true, status:{ wet:2, slow:1 }, desc:'내 주변을 깊은 물로 가둔다. 적 탄막도 느려진다.' },
 
   // ---- 바람: 빠른 투사체·넉백·탄막 경로 변경·확산 보조 ----
   { id:'gust',       name:'바람칼',    element:'wind', rarity:'common',    cmd:[6,6],         shape:'bolt',  dmg:9,  speed:950, size:8, pierce:2, knock:140, cutBullets:true, desc:'아주 빠른 칼날. 3명 관통, 적 탄을 벤다.' },
-  { id:'tornado',    name:'회오리',    element:'wind', rarity:'uncommon',  cmd:[2,8],         shape:'wave',  dmg:6,  speed:260, w:60, life:2.0, multiHit:0.25, knock:60, cutBullets:true, desc:'천천히 나아가며 여러 번 때리고 탄을 빨아들인다.' },
+  { id:'tornado',    name:'회오리',    element:'wind', rarity:'uncommon',  cmd:[2,8],         shape:'wave',  fx:'tornadoFx', dmg:6,  speed:260, w:60, life:2.0, multiHit:0.25, knock:60, cutBullets:true, desc:'천천히 나아가며 여러 번 때리고 탄을 빨아들인다.' },
   { id:'galeblade',  name:'질풍 베기', element:'wind', rarity:'rare',      cmd:[6,4,6],       shape:'dash',  dmg:18, distance:260, knock:220, desc:'앞으로 돌진하며 벤다. 돌진 중 무적.' },
   { id:'tempest',    name:'대폭풍',    element:'wind', rarity:'epic',      cmd:[2,8,2,8,6],   shape:'cone',  dmg:20, range:360, knock:520, reflect:true, desc:'앞쪽의 적을 날려 버리고, 적 탄을 되돌려 보낸다.' },
   { id:'skybreath',  name:'천공의 숨', element:'wind', rarity:'legendary', cmd:[8,2,8,2,6,6], shape:'zone',  dmg:8,  dist:0, radius:300, life:3, tick:0.25, push:200, spreadAll:true, desc:'내 주변에 폭풍. 적을 밀어내고 상태이상을 주변으로 퍼뜨린다.' },

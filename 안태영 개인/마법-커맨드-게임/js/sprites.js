@@ -30,6 +30,13 @@ const SHEETS = {
   waterZone:   { src: 'assets/images/water_zone.png',               fw: 359, fh: 244, frames: 16, fps: 10, loop: true, px: 180, py: 128 },
   // 주인공 걷기 (사용자 제공 14×4 시트를 같은 크기 칸으로 정리. 원본: assets/reference/player-walk-sheet-original.png)
   //  줄: 0 아래(앞) · 1 위(뒤) · 2 왼쪽 · 3 오른쪽.  발끝 = 칸 아래에서 2px 위
+  // 마법 효과 (사용자 제공 8줄×8칸 시트에서 5줄만 잘라 씀. 원본: assets/reference/magic-fx-sheet-original.png)
+  //  칸 192×140, 8프레임.  px,py = 기준점 (기둥·파도·회오리는 바닥 가운데, 장판은 가운데)
+  firePillar:  { src: 'assets/images/fx_fire_pillar.png',  fw: 192, fh: 140, frames: 8, fps: 14, loop: false, px: 96, py: 130 }, // 화염 기둥
+  infernoRing: { src: 'assets/images/fx_inferno_ring.png', fw: 192, fh: 140, frames: 8, fps: 8,  loop: true,  px: 96, py: 75 },  // 폭염진
+  tideWave:    { src: 'assets/images/fx_tide_wave.png',    fw: 192, fh: 140, frames: 8, fps: 10, loop: true,  px: 96, py: 113 }, // 물결 · 빙결 해일 (오른쪽으로 밀려감)
+  whirlFx:     { src: 'assets/images/fx_whirlpool.png',    fw: 192, fh: 140, frames: 8, fps: 10, loop: true,  px: 96, py: 71 },  // 소용돌이
+  tornadoFx:   { src: 'assets/images/fx_tornado.png',      fw: 192, fh: 140, frames: 8, fps: 12, loop: true,  px: 96, py: 126 }, // 회오리
   playerWalk:  { src: 'assets/images/player_walk.png',              fw: 140, fh: 150, frames: 56, cols: 14, fps: 12, loop: true },
 };
 
