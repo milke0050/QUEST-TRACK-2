@@ -228,7 +228,7 @@ const Shop = {
   leave() {
     if (!G || G.state !== 'shop') return;
     Overlay.hide();
-    Music.stop();         // 상점을 나가면 상점 BGM 을 서서히 끈다
+    Music.play('game');   // 상점을 나가면 상점 BGM 을 서서히 끄고 기본 BGM 으로
     G.state = 'play';
     const back = G.shopFrom && neighborRoom(G, G.room, G.shopFrom);
     if (back) enterRoom(G, back, OPP[G.shopFrom]);

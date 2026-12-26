@@ -44,7 +44,7 @@ function goTitle() {
 }
 
 function startRun() {
-  Music.stop();
+  Music.play('game');   // 기본 BGM (Stone Vault Echoes)
   Practice.close();
   Overlay.hide();
   G = newGame('run');
@@ -63,7 +63,7 @@ function startRun() {
 }
 
 function startPractice() {
-  Music.stop();
+  Music.play('game');   // 연습장도 기본 BGM
   Overlay.hide();
   G = newGame('practice');
   G.room = { type: 'start', props: [], pickups: [], decor: [], doors: {}, cleared: true };
@@ -118,7 +118,7 @@ function onPlayerDead(G) {
   if (G.state !== 'play') return;
   if (G.mode === 'practice') { G.player.hp = G.player.maxHp; return; }
   G.state = 'over';
-  Music.stop(1);        // 쓰러지면 보스 BGM 끄기
+  Music.stop(1);        // 쓰러지면 BGM 끄기
   setTimeout(() => finishRun(false), 700);
 }
 
