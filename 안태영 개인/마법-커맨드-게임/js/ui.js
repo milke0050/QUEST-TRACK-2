@@ -336,11 +336,13 @@ function drawPlayer(G) {
 }
 
 // 주인공 걷기 시트로 그리기
-//  걸을 때는 걷는 쪽을, 서 있거나 영창할 때는 조준하는 쪽을 본다 (위 · 아래 · 왼쪽 · 오른쪽).
+//  걸을 때는 걷는 쪽을, 영창할 때는 조준하는 쪽을 본다 (위 · 아래 · 왼쪽 · 오른쪽).
+//  아무 키도 안 누르고 서 있으면 정면의 가만히 선 그림(PLAYER_SPRITE.idle).
 const PLAYER_SPRITE = {
-  scale: 0.58,                                    // 칸 154px → 화면에서 약 88px
+  scale: 0.59,                                    // 칸 150px → 화면에서 약 88px
   rows: { down: 0, up: 1, left: 2, right: 3 },
-  skip: { 0: [7] },                               // 아래(앞) 줄 8번째 칸은 뒷모습이라 뺀다
+  skip: {},
+  idle: { row: 0, frame: 9 },                     // 아무 키도 안 누를 때: 정면 줄 10번째 칸 (가장 가만히 선 자세)
 };
 function playerDir(p) {
   const moving = p.walking && !p.casting;
@@ -350,10 +352,14 @@ function playerDir(p) {
 }
 function drawPlayerSprite(G, p, progress) {
   const s = SHEETS.playerWalk, P = PLAYER_SPRITE;
-  const dir = playerDir(p), row = P.rows[dir];
+  const dir = playerDir(p);
   const list = [];
-  for (let i = 0; i < s.cols; i++) if (!(P.skip[row] || []).includes(i)) list.push(i);
-  const frame = p.walking ? list[Math.floor((p.walkT || 0) * s.fps) % list.length] : list[0];
+  for (let i = 0; i < s.cols; i++) if (!(P.skip[P.rows[dir]] || []).includes(i)) list.push(i);
+  const casting = !!p.casting || (p.circleR || 0) > 10;
+  let row = P.rows[dir], frame;
+  if (p.walking) frame = list[Math.floor((p.walkT || 0) * s.fps) % list.length];
+  else if (casting || p.dash || p.dodgeT > 0) frame = list[0];
+  else { row = P.idle.row; frame = P.idle.frame; }         // 가만히 서 있음
   const w = s.fw * P.scale, h = s.fh * P.scale;
   ctx.save();
   ctx.translate(p.x, p.y);
@@ -363,7 +369,6 @@ function drawPlayerSprite(G, p, progress) {
   ctx.drawImage(s.img, frame * s.fw, row * s.fh, s.fw, s.fh, -w / 2, -(s.fh - 2) * P.scale, w, h);
   ctx.restore();
   // 영창 중: 손끝의 빛 구슬 (예전 그림과 같은 신호)
-  const casting = !!p.casting || (p.circleR || 0) > 10;
   if (casting) {
     progress = Math.max(progress, Math.min(1, (p.circleR || 0) / 60));
     const off = { right: [24, -36], left: [-24, -36], down: [12, -28], up: [-12, -44] }[dir];
