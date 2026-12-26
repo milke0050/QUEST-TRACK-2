@@ -265,6 +265,7 @@ function castEffect(G, spell, power, opts = {}) {
   const targetPoint = (d) => target0 && Math.hypot(target0.x - p.x, target0.y - p.y) < 750 ? { x: target0.x, y: target0.y } : { x: p.x + ax * d, y: p.y + ay * d };
 
   if (spell.id === 'fireball' || spell.id === 'ember') Sound.fireball();   // 화염구 · 불씨 소리
+  if (spell.id === 'gust' || spell.id === 'galeblade') Sound.windBlade();  // 바람칼 · 질풍 베기(바람 돌진) 소리
   switch (spell.shape) {
     case 'bolt':
       G.shots.push({ kind: 'bolt', x: hx, y: hy, vx: ax * spell.speed, vy: ay * spell.speed,

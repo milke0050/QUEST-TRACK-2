@@ -12,6 +12,7 @@ const Sound = {
     if (!this.hurtEl) { this.hurtEl = new Audio(this.HURT_FILE); this.hurtEl.preload = 'auto'; } // 첫 피격 때 늦지 않게 미리 불러 둔다
     if (!this.bansheeEl) { this.bansheeEl = new Audio(this.BANSHEE_FILE); this.bansheeEl.preload = 'auto'; }
     if (!this.fireEl) { this.fireEl = new Audio(this.FIRE_FILE); this.fireEl.preload = 'auto'; }
+    if (!this.windEl) { this.windEl = new Audio(this.WIND_FILE); this.windEl.preload = 'auto'; }
   },
 
   // freq: 높이, dur: 길이(초), type: 소리 모양, vol: 크기, slide: 끝으로 갈수록 바뀌는 높이
@@ -59,6 +60,17 @@ const Sound = {
     if (!this.fireEl) { this.fireEl = new Audio(this.FIRE_FILE); this.fireEl.preload = 'auto'; }
     const a = this.fireEl.cloneNode();
     a.volume = this.FIRE_VOLUME;
+    a.play().catch(() => {});
+  },
+  // 바람칼 · 질풍 베기(바람 돌진) 소리: assets/audio/wind-blade.mp3. 연달아 쓰면 겹쳐서 난다.
+  WIND_FILE: 'assets/audio/wind-blade.mp3',
+  WIND_VOLUME: 0.5,
+  windEl: null,
+  windBlade() {
+    if (this.muted) return;
+    if (!this.windEl) { this.windEl = new Audio(this.WIND_FILE); this.windEl.preload = 'auto'; }
+    const a = this.windEl.cloneNode();
+    a.volume = this.WIND_VOLUME;
     a.play().catch(() => {});
   },
   // 밴시 통곡 비명: assets/audio/banshee-skill.mp3 (5초).
