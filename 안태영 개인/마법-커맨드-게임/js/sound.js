@@ -97,8 +97,8 @@ const Sound = {
     a.volume = this.WATER_VOLUME;
     a.play().catch(() => {});
   },
-  // 밴시 통곡 비명: assets/audio/banshee-skill.mp3 (5초).
-  // 통곡을 쓸 때마다 처음부터 다시 튼다 (겹쳐 틀면 소리가 쌓여서 시끄러움).
+  // 밴시 비명 (통곡 · 비명파): assets/audio/banshee-skill.mp3 (5초).
+  // 쓸 때마다 처음부터 다시 튼다 (겹쳐 틀면 소리가 쌓여서 시끄러움).
   BANSHEE_FILE: 'assets/audio/banshee-skill.mp3',
   BANSHEE_VOLUME: 0.6,
   bansheeEl: null,

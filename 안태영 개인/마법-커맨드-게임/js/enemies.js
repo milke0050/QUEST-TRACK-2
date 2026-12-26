@@ -350,6 +350,7 @@ function bossDoAttack(G, e, atk) {
     case 'sonic':
       G.hostile.push({ kind: 'ring', x: e.x, y: e.y, r: 30, vr: 420, max: 900, w: 18, dmg: 14, color: '#ff8fc8' });
       G.shake = Math.max(G.shake, 4);
+      Sound.bansheeSkill();   // 비명파도 비명 소리 (banshee-skill.mp3)
       break;
     case 'mark': {
       // 영창 조준: 예고를 시작한 순간의 플레이어 자리에 폭발
