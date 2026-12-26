@@ -30,6 +30,8 @@ const SHEETS = {
   waterZone:   { src: 'assets/images/water_zone.png',               fw: 359, fh: 244, frames: 16, fps: 10, loop: true, px: 180, py: 128 },
   // 주인공 걷기 (사용자 제공 14×4 시트를 같은 크기 칸으로 정리. 원본: assets/reference/player-walk-sheet-original.png)
   //  줄: 0 아래(앞) · 1 위(뒤) · 2 왼쪽 · 3 오른쪽.  발끝 = 칸 아래에서 2px 위
+  // 주인공 서 있기: 걷기 시트 정면 1번째 칸의 왼쪽 절반을 좌우로 뒤집어 붙여 만든 그림 (두 발을 모으고 선 자세)
+  playerIdle:  { src: 'assets/images/player_idle.png',              fw: 140, fh: 150, frames: 1 },
   playerWalk:  { src: 'assets/images/player_walk.png',              fw: 140, fh: 150, frames: 56, cols: 14, fps: 12, loop: true },
 };
 
