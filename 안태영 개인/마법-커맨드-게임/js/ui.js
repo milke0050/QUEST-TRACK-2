@@ -341,7 +341,8 @@ function drawPlayer(G) {
 const PLAYER_SPRITE = {
   scale: 0.59,                                    // 칸 150px → 화면에서 약 88px
   rows: { down: 0, up: 1, left: 2, right: 3 },
-  skip: {},
+  // 다리가 3개로 보이는 칸은 걷기에서 뺀다 (0부터 센 칸 번호)
+  skip: { 0: [2, 3, 5, 6, 8], 1: [5, 6, 12], 2: [5, 12] },
   // 아무 키도 안 누를 때: 서 있기 그림(playerIdle). 그 그림이 없으면 정면 줄 1번째 칸
 };
 function playerDir(p) {
