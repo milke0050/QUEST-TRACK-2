@@ -3,14 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>함께 누르는 숫자</title>
+  <title>외계 기지 방어전</title>
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
 </head>
 <body>
   <main>
-    <h1>함께 누르는 숫자</h1>
+    <h1>외계 기지 방어전</h1>
     <p id="status" class="status">연결하는 중…</p>
-    <p id="error" class="error" hidden></p>
+    <p id="error" class="error" hidden title="눌러서 닫기"></p>
 
     <!-- 방 밖 화면 -->
     <section id="lobby" hidden>
@@ -30,26 +38,23 @@
         </label>
         <button type="submit">들어가기</button>
       </form>
+
+      <div class="card rules">
+        <h2>게임 방법</h2>
+        <ul>
+          <li>두 대원이 모이면 시작해요. 세 번째로 들어온 사람은 구경해요.</li>
+          <li>괴물 색과 <b>같은 모드</b>로 쏘면 피해, <b>다른 모드</b>로 쏘면 괴물이 강해져요.</li>
+          <li>반반 확률로 대원 중 한 명이 몰래 <b>외계인</b>이에요. 외계인이 있는지 없는지는 알려 주지 않아요.</li>
+          <li>대원 승리: 3분 동안 기지를 지키거나, 외계인을 맞게 지목하기 (틀리면 기지 -30%)</li>
+          <li>외계인 승리: 3분 안에 기지가 무너지기</li>
+        </ul>
+      </div>
     </section>
 
-    <!-- 방 안 화면 -->
+    <!-- 방 안 화면: 3D 게임 -->
     <section id="roomView" hidden>
-      <div class="room-head">
-        <h2>방 <span id="roomCode"></span></h2>
-        <button id="leaveBtn" type="button" class="small">방 나가기</button>
-      </div>
-
-      <div class="room-body">
-        <div class="card people">
-          <h3>방 사람</h3>
-          <ul id="people"></ul>
-        </div>
-
-        <div class="card game">
-          <p id="count" class="count">…</p>
-          <button id="plusBtn" type="button" class="plus">+1</button>
-        </div>
-      </div>
+      <div id="gameRoot" class="game-root"></div>
+      <button id="leaveBtn" type="button" class="small leave">방 나가기</button>
     </section>
   </main>
   <script type="module" src="app.js"></script>

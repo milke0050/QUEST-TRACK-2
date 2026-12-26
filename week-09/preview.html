@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>외계 기지 방어전 · 혼자 미리보기</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body class="in-room">
+  <!-- 서버 · 로그인 없이 3D 화면만 보는 곳. 친구 자리는 봇이 대신 움직인다. 주소 뒤에 ?seed=123456 을 붙이면 그 행성이 나온다. -->
+  <main>
+    <section id="roomView">
+      <div id="gameRoot" class="game-root"></div>
+    </section>
+  </main>
+  <script type="module" src="preview.js"></script>
+</body>
+</html>
